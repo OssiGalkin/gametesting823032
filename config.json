@@ -1,0 +1,4 @@
+{
+  "colors": { "background": "#111827", "text": "#f9fafb" },
+  "welcome": { "text": "Welcome.", "fontSize": 64 }
+}
