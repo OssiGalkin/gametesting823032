@@ -25,6 +25,11 @@ function platforms(c) {
   ];
 }
 
+function inFort(c, b) {
+  const cx = b.x + b.w / 2, top = c.world.ground - 0;
+  return (c.forts || []).some(f => cx > f.x && cx < f.x + f.w && b.y + b.h > top - f.h);
+}
+
 function body(b, dt, c, plats) {
   const prevBottom = b.y + b.h;
   b.vy += c.physics.gravity * dt;
@@ -148,6 +153,11 @@ export function update(state, dt, config) {
       throwBall(state, 'e', sx, sy, a, c.enemy.power, sgn);
     }
     body(e, dt, c, plats);
+    for (const f of c.forts || []) {
+      if (e.x + e.w > f.x && e.x < f.x + f.w && e.y + e.h > c.world.ground - f.h + 4) {
+        e.x = (e.x + e.w / 2 < f.x + f.w / 2) ? f.x - e.w : f.x + f.w;
+      }
+    }
     if (e.y > c.world.height + 200) { e.y = -50; e.vy = 0; }
   }
 
@@ -161,6 +171,11 @@ export function update(state, dt, config) {
     if (!dead && b.vy > 0) {
       for (const pl of plats) {
         if (b.x > pl.x && b.x < pl.x + pl.w && py <= pl.y && b.y >= pl.y) { puff(state, b.x, pl.y, 6, '#ffffff', 80); dead = true; break; }
+      }
+    }
+    if (!dead && b.from === 'e') {
+      for (const f of c.forts || []) {
+        if (b.x > f.x && b.x < f.x + f.w && b.y > c.world.ground - f.h) { puff(state, b.x, b.y, 8, '#ffffff', 90); dead = true; break; }
       }
     }
     const r = 7;
@@ -229,6 +244,22 @@ function drawTree(ctx, x, ground, pal) {
   }
 }
 
+function drawFortBack(ctx, f, ground, pal) {
+  const top = ground - f.h;
+  ctx.fillStyle = '#8aa3c7'; ctx.fillRect(f.x, top, f.w, f.h);
+  ctx.fillStyle = pal.snow;
+  for (let x = f.x; x < f.x + f.w - 10; x += 28) ctx.fillRect(x, top - 10, 16, 12);
+}
+
+function drawFortFront(ctx, f, ground, pal) {
+  const y = ground - 20;
+  ctx.fillStyle = pal.snow; ctx.beginPath(); ctx.roundRect(f.x - 4, y, f.w + 8, 20, [6, 6, 0, 0]); ctx.fill();
+  ctx.strokeStyle = '#9fb8d8'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(f.x - 4, y + 10); ctx.lineTo(f.x + f.w + 4, y + 10);
+  for (let x = f.x + 12, i = 0; x < f.x + f.w; x += 24, i++) { ctx.moveTo(x, i % 2 ? y + 10 : y); ctx.lineTo(x, i % 2 ? y + 20 : y + 10); }
+  ctx.stroke();
+}
+
 function drawHouse(ctx, h, ground, pal, t) {
   const y = ground - h.h;
   ctx.fillStyle = h.color; ctx.fillRect(h.x, y, h.w, h.h);
@@ -264,6 +295,7 @@ export function render(ctx, state, config) {
   ctx.translate(-cam, 0);
   for (const x of c.trees) drawTree(ctx, x, ground, pal);
   for (const h of c.houses) drawHouse(ctx, h, ground, pal, state.time);
+  for (const f of c.forts || []) drawFortBack(ctx, f, ground, pal);
   for (const l of c.ledges) {
     ctx.fillStyle = '#6d4c41'; ctx.fillRect(l.x, l.y, l.w, 12);
     ctx.fillStyle = pal.snow; ctx.beginPath(); ctx.roundRect(l.x - 3, l.y - 6, l.w + 6, 10, 5); ctx.fill();
@@ -274,6 +306,7 @@ export function render(ctx, state, config) {
   if (g.screen !== 'title') {
     state.entities.forEach(e => drawElf(ctx, e, pal.enemies[e.kind % pal.enemies.length], state.time, false, false));
     drawElf(ctx, p, pal.player, state.time, true, p.inv > 0 && Math.floor(state.time * 20) % 2 === 0);
+    for (const f of c.forts || []) drawFortFront(ctx, f, ground, pal);
     // aim guide
     if (g.screen === 'play') {
       const a = p.aim * Math.PI / 180;
@@ -310,11 +343,11 @@ export function render(ctx, state, config) {
     ctx.fillText(c.welcome.text, viewW / 2, 230); ctx.globalAlpha = 1;
     ctx.font = '22px sans-serif'; ctx.fillText(c.welcome.subtitle, viewW / 2, 290);
     ctx.font = '16px sans-serif'; ctx.fillStyle = '#b3d4ff';
-    ctx.fillText('A/D liiku · Space hyppää · W/S tähtää · Enter heitä lumipallo', viewW / 2, 325);
+    ctx.fillText('A/D liiku · Space hyppää · W/S tähtää · Enter heitä · piiloudu lumilinnaan', viewW / 2, 325);
   } else {
     ctx.textAlign = 'left'; ctx.font = 'bold 20px sans-serif';
     for (let i = 0; i < c.player.hp; i++) { ctx.fillStyle = i < p.hp ? '#ef5350' : 'rgba(255,255,255,.25)'; ctx.fillText('♥', 16 + i * 26, 28); }
-    ctx.fillStyle = '#fff'; ctx.fillText(`Pisteet ${state.score}   Aalto ${g.level}   Vihollisia ${state.entities.length}`, 16, 58);
+    ctx.fillStyle = '#fff'; ctx.fillText(`Pisteet ${state.score}   Aalto ${g.level}   Vihollisia ${state.entities.length}${inFort(c, p) ? '   🛡 Suojassa' : ''}`, 16, 58);
     ctx.textAlign = 'center';
     if (g.bannerT > 0 && g.screen === 'play') { ctx.globalAlpha = Math.min(1, g.bannerT); ctx.font = 'bold 44px sans-serif'; ctx.fillText(g.banner, viewW / 2, 150); ctx.globalAlpha = 1; }
     if (g.screen === 'over') {
