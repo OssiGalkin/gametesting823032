@@ -18,6 +18,7 @@
     { "x": 2100, "y": 340, "w": 150 }
   ],
   "deer": { "speed": 80, "flee": 240, "hopV": 260, "max": 5, "startCount": 2, "spawnMin": 8, "spawnMax": 16, "points": 25 },
+  "fort": { "breakSeconds": 3, "nearRange": 50, "rebuildSeconds": 30 },
   "forts": [
     { "x": 600, "w": 110, "h": 50 },
     { "x": 1180, "w": 110, "h": 50 },

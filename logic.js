@@ -19,6 +19,13 @@ export function migrate(state, fromVersion, config) {
   delete state.quiz;
 }
 
+function withForts(state, config) {
+  const n = (config.forts || []).length;
+  state.fortT ??= []; state.fortGone ??= [];
+  while (state.fortT.length < n) { state.fortT.push(0); state.fortGone.push(0); }
+  return { ...config, forts: config.forts.map((f, i) => ({ ...f, i })).filter(f => !(state.fortGone[f.i] > 0)) };
+}
+
 function platforms(c) {
   const g = c.world.ground;
   return [
@@ -113,7 +120,7 @@ function hurtPlayer(state, c, dir) {
 
 export function update(state, dt, config) {
   migrate(state);
-  const c = config, g = state.game, p = state.player;
+  const c = withForts(state, config), g = state.game, p = state.player;
   state.time += dt;
   const enter = k(state, 'Enter');
   const pressed = enter && !g.prevEnter;
@@ -173,6 +180,23 @@ export function update(state, dt, config) {
     body(e, dt, c, plats);
     pushOutOfForts(c, e);
     if (e.y > c.world.height + 200) { e.y = -50; e.vy = 0; }
+  }
+
+  // --- snow forts: an enemy lingering near one for a few seconds breaks it ---
+  const fc = c.fort;
+  for (let i = 0; i < config.forts.length; i++) {
+    const f = config.forts[i];
+    if (state.fortGone[i] > 0) {
+      state.fortGone[i] -= dt;
+      if (state.fortGone[i] <= 0) { state.fortGone[i] = 0; state.fortT[i] = 0; }
+      continue;
+    }
+    const near = state.entities.some(e => { const cx = e.x + e.w / 2; return cx > f.x - fc.nearRange && cx < f.x + f.w + fc.nearRange && e.y + e.h > c.world.ground - f.h - 60; });
+    state.fortT[i] = near ? state.fortT[i] + dt : Math.max(0, state.fortT[i] - dt);
+    if (state.fortT[i] >= fc.breakSeconds) {
+      state.fortGone[i] = fc.rebuildSeconds; state.fortT[i] = 0;
+      for (let j = 0; j < 4; j++) puff(state, f.x + Math.random() * f.w, c.world.ground - 20, 12, '#ffffff', 200);
+    }
   }
 
   // --- reindeer ---
@@ -308,11 +332,17 @@ function drawTree(ctx, x, ground, pal) {
   }
 }
 
-function drawFortBack(ctx, f, ground, pal) {
+function drawFortBack(ctx, f, ground, pal, frac) {
   const top = ground - f.h;
   ctx.fillStyle = '#8aa3c7'; ctx.fillRect(f.x, top, f.w, f.h);
   ctx.fillStyle = pal.snow;
   for (let x = f.x; x < f.x + f.w - 10; x += 28) ctx.fillRect(x, top - 10, 16, 12);
+  if (frac > 0.15) {
+    ctx.strokeStyle = '#37507a'; ctx.lineWidth = 2; ctx.beginPath();
+    const len = f.h * Math.min(1, frac * 1.2);
+    for (const fx of [0.3, 0.65]) { let x = f.x + f.w * fx, y = top; ctx.moveTo(x, y); for (let k = 1; k * 8 <= len; k++) { x += (k % 2 ? 5 : -5); y = top + k * 8; ctx.lineTo(x, y); } }
+    ctx.stroke();
+  }
 }
 
 function drawFortFront(ctx, f, ground, pal) {
@@ -359,7 +389,7 @@ export function render(ctx, state, config) {
   ctx.translate(-cam, 0);
   for (const x of c.trees) drawTree(ctx, x, ground, pal);
   for (const h of c.houses) drawHouse(ctx, h, ground, pal, state.time);
-  for (const f of c.forts || []) drawFortBack(ctx, f, ground, pal);
+  for (const f of c.forts || []) drawFortBack(ctx, f, ground, pal, (state.fortT[f.i] || 0) / c.fort.breakSeconds);
   for (const l of c.ledges) {
     ctx.fillStyle = '#6d4c41'; ctx.fillRect(l.x, l.y, l.w, 12);
     ctx.fillStyle = pal.snow; ctx.beginPath(); ctx.roundRect(l.x - 3, l.y - 6, l.w + 6, 10, 5); ctx.fill();
