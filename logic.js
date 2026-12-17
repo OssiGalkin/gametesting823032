@@ -12,7 +12,10 @@ export function migrate(state, fromVersion, config) {
   state.time ??= 0;
   state.balls ??= [];
   state.particles ??= [];
-  state.game ??= { screen: 'title', level: 1, prevEnter: false, camX: 0, banner: '', bannerT: 0, best: 0 };
+  state.deer ??= [];
+  state.herd ??= 0;
+  state.game ??= { screen: 'title', level: 1, prevEnter: false, camX: 0, banner: '', bannerT: 0, best: 0, deerT: 6 };
+  state.game.deerT ??= 6;
   delete state.quiz;
 }
 
@@ -28,6 +31,19 @@ function platforms(c) {
 function inFort(c, b) {
   const cx = b.x + b.w / 2, top = c.world.ground - 0;
   return (c.forts || []).some(f => cx > f.x && cx < f.x + f.w && b.y + b.h > top - f.h);
+}
+
+function pushOutOfForts(c, e) {
+  for (const f of c.forts || []) {
+    if (e.x + e.w > f.x && e.x < f.x + f.w && e.y + e.h > c.world.ground - f.h + 4) {
+      e.x = (e.x + e.w / 2 < f.x + f.w / 2) ? f.x - e.w : f.x + f.w;
+    }
+  }
+}
+
+function spawnDeer(state, c) {
+  const x = Math.random() < 0.5 ? 30 + Math.random() * 300 : c.world.width - 330 + Math.random() * 300;
+  state.deer.push({ x, y: -50, w: 44, h: 34, vx: 0, vy: 0, facing: Math.random() < 0.5 ? -1 : 1, onGround: false, t: 0, dir: 0, scare: 0, red: Math.random() < 0.3 });
 }
 
 function body(b, dt, c, plats) {
@@ -80,7 +96,9 @@ function spawnWave(state, c) {
 
 function startGame(state, c) {
   state.player = newPlayer(c);
-  state.entities = []; state.balls = []; state.particles = [];
+  state.entities = []; state.balls = []; state.particles = []; state.deer = []; state.herd = 0;
+  state.game.deerT = 6;
+  for (let i = 0; i < c.deer.startCount; i++) spawnDeer(state, c);
   state.score = 0; state.game.level = 1; state.game.screen = 'play';
   spawnWave(state, c);
 }
@@ -153,12 +171,26 @@ export function update(state, dt, config) {
       throwBall(state, 'e', sx, sy, a, c.enemy.power, sgn);
     }
     body(e, dt, c, plats);
-    for (const f of c.forts || []) {
-      if (e.x + e.w > f.x && e.x < f.x + f.w && e.y + e.h > c.world.ground - f.h + 4) {
-        e.x = (e.x + e.w / 2 < f.x + f.w / 2) ? f.x - e.w : f.x + f.w;
-      }
-    }
+    pushOutOfForts(c, e);
     if (e.y > c.world.height + 200) { e.y = -50; e.vy = 0; }
+  }
+
+  // --- reindeer ---
+  g.deerT -= dt;
+  if (g.deerT <= 0) { g.deerT = c.deer.spawnMin + Math.random() * (c.deer.spawnMax - c.deer.spawnMin); if (state.deer.length < c.deer.max) spawnDeer(state, c); }
+  for (const d of state.deer) {
+    d.t -= dt; d.scare -= dt;
+    if (d.scare > 0) {
+      d.vx = d.fleeDir * c.deer.flee;
+    } else {
+      if (d.t <= 0) { d.t = 1 + Math.random() * 3; d.dir = [-1, 0, 1, 1, -1][Math.floor(Math.random() * 5)]; }
+      d.vx = d.dir * c.deer.speed;
+      if (d.onGround && Math.random() < dt * 0.25) d.vy = -c.deer.hopV;
+    }
+    if (d.vx) d.facing = Math.sign(d.vx);
+    body(d, dt, c, plats);
+    pushOutOfForts(c, d);
+    if (d.x <= 0 || d.x >= c.world.width - d.w) { d.dir = -d.dir; d.fleeDir = -(d.fleeDir || 1); }
   }
 
   // --- snowballs ---
@@ -179,6 +211,19 @@ export function update(state, dt, config) {
       }
     }
     const r = 7;
+    if (!dead) {
+      for (const d of state.deer) {
+        if (b.x > d.x - r && b.x < d.x + d.w + r && b.y > d.y - r && b.y < d.y + d.h + r) {
+          d.scare = 1.5; d.fleeDir = Math.sign(b.vx) || 1; d.vy = -c.deer.hopV * 1.2;
+          if (b.from === 'p') {
+            state.herd++; state.score += c.deer.points;
+            puff(state, d.x + d.w / 2, d.y + 10, 16, '#ffd54f', 150);
+            if (state.deer.length < c.deer.max) spawnDeer(state, c);
+          } else puff(state, b.x, b.y, 8, '#ffffff', 90);
+          dead = true; break;
+        }
+      }
+    }
     if (!dead && b.from === 'e' && b.x > p.x - r && b.x < p.x + p.w + r && b.y > p.y - r && b.y < p.y + p.h + r) {
       if (p.inv <= 0) hurtPlayer(state, c, Math.sign(b.vx) || 1);
       dead = true;
@@ -233,6 +278,25 @@ function drawElf(ctx, e, col, t, beard, blink) {
   ctx.fillStyle = '#fff'; ctx.fillRect(-9, -38, 18, 4);
   ctx.beginPath(); ctx.arc(-4 - sw * 0.3, -54, 3.5, 0, 7); ctx.fill();
   ctx.restore();
+}
+
+function drawDeer(ctx, d, t) {
+  const f = d.facing || 1, moving = Math.abs(d.vx) > 1 && d.onGround;
+  const sw = moving ? Math.sin(t * (d.scare > 0 ? 24 : 12)) * 5 : 0;
+  ctx.save(); ctx.translate(d.x + d.w / 2, d.y + d.h); ctx.scale(f, 1);
+  ctx.fillStyle = '#5d3a1a';
+  ctx.fillRect(-14 + sw, -14, 4, 14); ctx.fillRect(-7 - sw, -14, 4, 14); ctx.fillRect(7 + sw, -14, 4, 14); ctx.fillRect(13 - sw, -14, 4, 14);
+  ctx.fillStyle = '#8d5a2b'; ctx.beginPath(); ctx.ellipse(0, -20, 18, 9, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(10, -24); ctx.lineTo(16, -34); ctx.lineTo(20, -30); ctx.lineTo(14, -18); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(19, -33, 7, 5, -0.2, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-18, -23, 3.5, 0, 7); ctx.fill();
+  ctx.fillStyle = d.red ? '#ff1744' : '#3e2723'; ctx.beginPath(); ctx.arc(25, -33, 2.6, 0, 7); ctx.fill();
+  ctx.fillStyle = '#000'; ctx.fillRect(18, -36, 2, 2);
+  ctx.strokeStyle = '#d7ccc8'; ctx.lineWidth = 2; ctx.beginPath();
+  ctx.moveTo(15, -37); ctx.lineTo(13, -47); ctx.moveTo(13, -43); ctx.lineTo(8, -46); ctx.moveTo(13, -47); ctx.lineTo(17, -52);
+  ctx.moveTo(19, -37); ctx.lineTo(20, -47); ctx.moveTo(20, -43); ctx.lineTo(25, -45); ctx.stroke();
+  ctx.restore();
+  if (d.scare > 0) { ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', d.x + d.w / 2, d.y - 20); }
 }
 
 function drawTree(ctx, x, ground, pal) {
@@ -304,6 +368,7 @@ export function render(ctx, state, config) {
   ctx.fillStyle = pal.snowShade; ctx.fillRect(0, ground, c.world.width, 4);
 
   if (g.screen !== 'title') {
+    state.deer.forEach(d => drawDeer(ctx, d, state.time));
     state.entities.forEach(e => drawElf(ctx, e, pal.enemies[e.kind % pal.enemies.length], state.time, false, false));
     drawElf(ctx, p, pal.player, state.time, true, p.inv > 0 && Math.floor(state.time * 20) % 2 === 0);
     for (const f of c.forts || []) drawFortFront(ctx, f, ground, pal);
@@ -347,7 +412,7 @@ export function render(ctx, state, config) {
   } else {
     ctx.textAlign = 'left'; ctx.font = 'bold 20px sans-serif';
     for (let i = 0; i < c.player.hp; i++) { ctx.fillStyle = i < p.hp ? '#ef5350' : 'rgba(255,255,255,.25)'; ctx.fillText('♥', 16 + i * 26, 28); }
-    ctx.fillStyle = '#fff'; ctx.fillText(`Pisteet ${state.score}   Aalto ${g.level}   Vihollisia ${state.entities.length}${inFort(c, p) ? '   🛡 Suojassa' : ''}`, 16, 58);
+    ctx.fillStyle = '#fff'; ctx.fillText(`Pisteet ${state.score}   Aalto ${g.level}   Vihollisia ${state.entities.length}   🦌 ${state.herd}${inFort(c, p) ? '   🛡 Suojassa' : ''}`, 16, 58);
     ctx.textAlign = 'center';
     if (g.bannerT > 0 && g.screen === 'play') { ctx.globalAlpha = Math.min(1, g.bannerT); ctx.font = 'bold 44px sans-serif'; ctx.fillText(g.banner, viewW / 2, 150); ctx.globalAlpha = 1; }
     if (g.screen === 'over') {
