@@ -1,21 +1,4 @@
 {
-  "colors": { "background": "#111827", "text": "#f9fafb", "button": "#1f2937", "buttonHover": "#374151", "right": "#16a34a", "wrong": "#dc2626", "accent": "#60a5fa" },
-  "welcome": { "text": "Welcome.", "subtitle": "Frends Vocabulary Quiz · click to start", "fontSize": 64 },
-  "feedbackSeconds": 1.2,
-  "questions": [
-    { "q": "Someone says \"connector\". The Frends term is…", "options": ["Task", "Sequence Flow", "Trigger", "Agent"], "answer": 0 },
-    { "q": "Someone says \"workflow\". The Frends term is…", "options": ["Scope", "Process", "Template", "Environment"], "answer": 1 },
-    { "q": "\"Code block\" with multi-line C# is a…", "options": ["Assign Variable", "DMN Task", "Code Task", "Custom Task"], "answer": 2 },
-    { "q": "\"Expression shape\" (one C# expression) is…", "options": ["Assign Variable", "Code Task", "Exclusive Decision", "Shared State Task"], "answer": 0 },
-    { "q": "\"API proxy\" in Frends is a…", "options": ["Gateway Agent", "Passthrough API", "HTTP Trigger", "API Policy"], "answer": 1 },
-    { "q": "\"Test run\" from the Process list is…", "options": ["Debug", "Execute", "Run Once", "Dry Run"], "answer": 2 },
-    { "q": "The arrow between shapes is a…", "options": ["Connector", "Sequence Flow", "Link", "Edge"], "answer": 1 },
-    { "q": "One execution of a Process is a…", "options": ["Process Run", "Job", "Process Instance", "Execution Shape"], "answer": 2 },
-    { "q": "Max Task retries on failure?", "options": ["3", "5", "10", "Unlimited"], "answer": 2 },
-    { "q": "Which reference holds per-Environment values?", "options": ["#var", "#env", "#process", "#trigger"], "answer": 1 },
-    { "q": "Do Trigger parameters evaluate Handlebars?", "options": ["Yes, always", "No (only bare #env refs)", "Only on HTTP Triggers", "Only in Manual Trigger"], "answer": 1 },
-    { "q": "A Gateway Agent runs…", "options": ["Processes", "Subprocesses only", "No Processes (API gateway)", "Schedules"], "answer": 2 },
-    { "q": "Libraries beyond Code Task need a…", "options": ["using import", "Custom Task", "DMN Task", "Shared State"], "answer": 1 },
-    { "q": "FEEL range [18..65) includes 65?", "options": ["Yes", "No"], "answer": 1 }
-  ]
+  "colors": { "background": "#111827", "text": "#f9fafb" },
+  "welcome": { "text": "Welcome.", "fontSize": 64 }
 }
