@@ -97,7 +97,13 @@ export function update(state, dt, config) {
   g.prevEnter = enter;
 
   if (g.screen === 'title' || g.screen === 'over') {
-    if (pressed) startGame(state, c);
+    if (g.screen === 'over') {
+      state.player.vx = 0;
+      body(state.player, dt, c, platforms(c));
+      for (const q of state.particles) { q.life -= dt; q.vy += 500 * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
+      state.particles = state.particles.filter(q => q.life > 0);
+    }
+    if (pressed || (g.screen === 'over' && k(state, ' '))) startGame(state, c);
     return;
   }
 
@@ -315,7 +321,7 @@ export function render(ctx, state, config) {
       ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 150, viewW, 220);
       ctx.fillStyle = '#fff'; ctx.font = 'bold 54px sans-serif'; ctx.fillText('Peli ohi', viewW / 2, 215);
       ctx.font = '24px sans-serif'; ctx.fillText(`Pisteet ${state.score}   Paras ${g.best}`, viewW / 2, 270);
-      ctx.fillText('Enter: uusi peli', viewW / 2, 315);
+      ctx.fillText('Paina Enter tai Space: uusi peli', viewW / 2, 315);
     }
   }
   ctx.restore();

@@ -4,7 +4,7 @@
   "world": { "width": 2400, "height": 540, "ground": 480 },
   "physics": { "gravity": 1600, "ballGravity": 900 },
   "player": { "speed": 230, "jump": 720, "hp": 5, "throwPower": 700, "reload": 0.35, "aimMin": 10, "aimMax": 80, "aimSpeed": 70, "startAim": 40, "invuln": 0.9 },
-  "enemy": { "speed": 120, "jump": 650, "hp": 2, "power": 620, "reload": 2.2, "range": 520, "keepNear": 200, "keepFar": 380, "aimError": 0.12, "baseCount": 2, "maxCount": 8 },
+  "enemy": { "speed": 120, "jump": 650, "hp": 2, "power": 620, "reload": 3.2, "range": 520, "keepNear": 200, "keepFar": 380, "aimError": 0.2, "baseCount": 1, "maxCount": 8 },
   "houses": [
     { "x": 300, "w": 200, "h": 100, "color": "#8b3a3a" },
     { "x": 800, "w": 240, "h": 140, "color": "#3a5a8b" },
