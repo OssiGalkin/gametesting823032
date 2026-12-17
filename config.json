@@ -48,17 +48,20 @@
   "burstTime": 1.1,
   "burstEvery": 3.2,
   "catchupDist": 850,
-  "jump": 720,
+  "jump": 580,
   "lungeRange": 170,
-  "lungeUp": 330,
-  "lungeSpeed": 380,
-  "lungeCd": 3,
+  "lungeUp": 230,
+  "lungeSpeed": 340,
+  "lungeCd": 4.5,
   "biteCd": 1.2,
-  "stun": 1.3,
   "startGap": 600,
   "extraAt": [
    8000
-  ]
+  ],
+  "fleeTime": 3.5,
+  "fleeMult": 1.15,
+  "fortLeapUp": 450,
+  "fortLeapSpeed": 300
  },
  "deer": {
   "speed": 80,

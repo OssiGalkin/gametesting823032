@@ -78,7 +78,7 @@ function solveAngle(dx, h, v, g) {
 }
 
 function mkDeer(x) { return { x, y: -50, w: 44, h: 34, vx: 0, vy: 0, facing: Math.random() < 0.5 ? -1 : 1, onGround: false, t: 0, dir: 0, scare: 0, red: Math.random() < 0.3 }; }
-function spawnWolf(state, x) { state.wolves.push({ x: Math.max(0, x), y: -60, w: 52, h: 34, vx: 0, vy: 0, facing: 1, onGround: false, stun: 0, bite: 0, burst: 0, burstCd: 3 + Math.random() * 3, lunge: 0 }); }
+function spawnWolf(state, x) { state.wolves.push({ x: Math.max(0, x), y: -60, w: 52, h: 34, vx: 0, vy: 0, facing: 1, onGround: false, flee: 0, bite: 0, burst: 0, burstCd: 3 + Math.random() * 3, lunge: 0 }); }
 
 function banner(state, text) { state.game.banner = text; state.game.bannerT = 2.2; }
 
@@ -160,9 +160,9 @@ export function update(state, dt, config) {
   // --- wolves ---
   for (const w of state.wolves) {
     const dx = (p.x + p.w / 2) - (w.x + w.w / 2), dist = Math.abs(dx), sgn = Math.sign(dx) || 1;
-    w.stun -= dt; w.bite -= dt; w.burstCd -= dt; w.burst -= dt; w.lunge -= dt;
-    w.facing = sgn;
-    if (w.stun > 0) w.vx *= 0.9;
+    w.flee -= dt; w.bite -= dt; w.burstCd -= dt; w.burst -= dt; w.lunge -= dt;
+    w.facing = w.flee > 0 ? -sgn : sgn;
+    if (w.flee > 0) { if (w.onGround) w.vx = -sgn * c.wolf.speed * c.wolf.fleeMult; }
     else if (w.bite > 0) { w.vx = -sgn * c.wolf.speed * 0.4; }
     else {
       let sp = c.wolf.speed;
@@ -171,17 +171,18 @@ export function update(state, dt, config) {
       else if (w.burstCd <= 0 && dist < 750) { w.burst = c.wolf.burstTime; w.burstCd = c.wolf.burstEvery * (0.8 + Math.random() * 0.5); }
       if (w.onGround) w.vx = sgn * sp * (inDrift(c, w) ? c.drift.wolfSlow : 1);
       if (w.onGround && dist < c.wolf.lungeRange && dist > 80 && w.lunge <= 0) { w.vy = -c.wolf.lungeUp; w.vx = sgn * c.wolf.lungeSpeed; w.lunge = c.wolf.lungeCd; }
-      else if (w.onGround && p.y + p.h < w.y - 20 && dist < 260 && Math.random() < dt * 4) w.vy = -c.wolf.jump;
+      else if (w.onGround && p.y + p.h < w.y - 20 && dist < 260 && Math.random() < dt * 1.2) w.vy = -c.wolf.jump;
     }
-    if (w.onGround && w.stun <= 0 && w.bite <= 0) {
+    if (w.onGround && w.bite <= 0) {
+      const mdir = w.flee > 0 ? -sgn : sgn;
       for (const f of c.forts) {
-        const gap = sgn > 0 ? f.x - (w.x + w.w) : w.x - (f.x + f.w);
-        if (gap > -4 && gap < 18 && (sgn > 0 ? w.x < f.x : w.x > f.x)) { w.vy = -c.wolf.jump; w.vx = sgn * 360; break; }
+        const gap = mdir > 0 ? f.x - (w.x + w.w) : w.x - (f.x + f.w);
+        if (gap > -4 && gap < 18 && (mdir > 0 ? w.x < f.x : w.x > f.x)) { w.vy = -c.wolf.fortLeapUp; w.vx = mdir * c.wolf.fortLeapSpeed; break; }
       }
     }
     body(w, dt, c, plats); pushOutOfForts(c, w);
     if (w.y > c.world.height + 200) { w.y = -60; w.vy = 0; }
-    if (w.bite <= 0 && w.stun <= 0 && p.x < w.x + w.w && p.x + p.w > w.x && p.y < w.y + w.h && p.y + p.h > w.y) {
+    if (w.bite <= 0 && w.flee <= 0 && p.x < w.x + w.w && p.x + p.w > w.x && p.y < w.y + w.h && p.y + p.h > w.y) {
       hurtPlayer(state, c, p.x + p.w / 2 > w.x + w.w / 2 ? 1 : -1); w.bite = c.wolf.biteCd;
     }
   }
@@ -261,7 +262,7 @@ export function update(state, dt, config) {
     if (!dead && b.from === 'e' && b.x > p.x - r && b.x < p.x + p.w + r && b.y > p.y - r && b.y < p.y + p.h + r) { if (p.inv <= 0) hurtPlayer(state, c, Math.sign(b.vx) || 1); dead = true; }
     if (!dead && b.from === 'p') {
       for (const w of state.wolves) if (b.x > w.x - r && b.x < w.x + w.w + r && b.y > w.y - r && b.y < w.y + w.h + r) {
-        w.stun = c.wolf.stun; w.vy = -120; w.burst = 0; state.score += 10; puff(state, b.x, b.y, 10, '#ffffff'); dead = true; break;
+        w.flee = c.wolf.fleeTime; w.vy = -150; w.burst = 0; w.bite = 0; state.score += 10; puff(state, b.x, b.y, 10, '#ffffff'); dead = true; break;
       }
     }
     if (!dead && b.from === 'p') {
@@ -304,7 +305,7 @@ function drawElf(ctx, e, col, t, beard, blink) {
 function drawWolf(ctx, w, t) {
   const f = w.facing || 1, run = w.onGround ? Math.sin(t * (w.burst > 0 ? 26 : 18)) * 7 : 6;
   ctx.save(); ctx.translate(w.x + w.w / 2, w.y + w.h); ctx.scale(f, 1);
-  if (w.stun > 0) ctx.globalAlpha = 0.55 + 0.25 * Math.sin(t * 30);
+  if (w.flee > 0) ctx.rotate(0);
   ctx.fillStyle = '#4e545c';
   ctx.fillRect(-20 + run, -13, 5, 13); ctx.fillRect(-10 - run, -13, 5, 13); ctx.fillRect(10 + run, -13, 5, 13); ctx.fillRect(19 - run, -13, 5, 13);
   ctx.fillStyle = '#7b838d'; ctx.beginPath(); ctx.ellipse(0, -20, 24, 11, 0, 0, 7); ctx.fill();
