@@ -1,4 +1,26 @@
 {
   "colors": { "background": "#111827", "text": "#f9fafb" },
-  "welcome": { "text": "Welcome.", "fontSize": 64 }
+  "welcome": { "text": "Welcome.", "fontSize": 64, "subtitle": "Tonttujen lumisota · paina Enter aloittaaksesi" },
+  "world": { "width": 2400, "height": 540, "ground": 480 },
+  "physics": { "gravity": 1600, "ballGravity": 900 },
+  "player": { "speed": 230, "jump": 720, "hp": 5, "throwPower": 700, "reload": 0.35, "aimMin": 10, "aimMax": 80, "aimSpeed": 70, "startAim": 40, "invuln": 0.9 },
+  "enemy": { "speed": 120, "jump": 650, "hp": 2, "power": 620, "reload": 2.2, "range": 520, "keepNear": 200, "keepFar": 380, "aimError": 0.12, "baseCount": 2, "maxCount": 8 },
+  "houses": [
+    { "x": 300, "w": 200, "h": 100, "color": "#8b3a3a" },
+    { "x": 800, "w": 240, "h": 140, "color": "#3a5a8b" },
+    { "x": 1350, "w": 200, "h": 100, "color": "#6b8b3a" },
+    { "x": 1800, "w": 260, "h": 130, "color": "#8b6b3a" }
+  ],
+  "ledges": [
+    { "x": 560, "y": 350, "w": 140 },
+    { "x": 1100, "y": 300, "w": 160 },
+    { "x": 1600, "y": 330, "w": 140 },
+    { "x": 2100, "y": 340, "w": 150 }
+  ],
+  "trees": [120, 560, 720, 1120, 1280, 1650, 2050, 2300],
+  "palette": {
+    "skyTop": "#0b1d3a", "skyBottom": "#2b4a78", "snow": "#f4f8ff", "snowShade": "#c9d9ee",
+    "player": { "coat": "#c62828", "hat": "#c62828" },
+    "enemies": [ { "coat": "#2e7d32", "hat": "#2e7d32" }, { "coat": "#1565c0", "hat": "#1565c0" }, { "coat": "#6a1b9a", "hat": "#6a1b9a" } ]
+  }
 }
