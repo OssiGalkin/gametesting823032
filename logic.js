@@ -145,6 +145,13 @@ export function update(state, dt, config) {
   body(p, dt, c, plats);
   if (p.y > c.world.height + 200) { p.y = 100; p.vy = 0; }
 
+  // catching your breath in a snow fort slowly restores hearts
+  if (p.hp >= c.player.hp) p.regen = 0;
+  else if (inFort(c, p)) {
+    p.regen = (p.regen || 0) + dt;
+    if (p.regen >= c.fort.regenSeconds) { p.regen = 0; p.hp++; puff(state, p.x + p.w / 2, p.y, 8, '#ef5350', 70); }
+  }
+
   // checkpoints, extra wolves, goal
   for (const cp of c.checkpoints) if (p.x > cp && cp > g.checkpoint) { g.checkpoint = cp; p.hp = Math.min(c.player.hp, p.hp + 1); banner(state, 'Tarkistuspiste! +♥'); }
   while (g.extra < c.wolf.extraAt.length && p.x > c.wolf.extraAt[g.extra]) { spawnWolf(state, p.x - 800); g.extra++; banner(state, 'Toinen susi!'); }
@@ -461,7 +468,7 @@ export function render(ctx, state, config) {
     ctx.textAlign = 'left'; ctx.font = 'bold 20px sans-serif';
     for (let i = 0; i < c.player.hp; i++) { ctx.fillStyle = i < (p.hp || 0) ? '#ef5350' : 'rgba(255,255,255,.25)'; ctx.fillText('♥', 16 + i * 26, 28); }
     ctx.fillStyle = '#fff';
-    ctx.fillText(`Pisteet ${state.score}   🦌 ${state.herd}   ${Math.floor(g.runT / 60)}:${String(Math.floor(g.runT % 60)).padStart(2, '0')}${p.hp !== undefined && inFort(c, p) ? '   🛡 Suojassa' : ''}`, 16, 58);
+    ctx.fillText(`Pisteet ${state.score}   🦌 ${state.herd}   ${Math.floor(g.runT / 60)}:${String(Math.floor(g.runT % 60)).padStart(2, '0')}${p.hp !== undefined && inFort(c, p) ? (p.hp < c.player.hp ? `   🛡 Suojassa · ♥ ${Math.max(1, Math.ceil(c.fort.regenSeconds - (p.regen || 0)))}s` : '   🛡 Suojassa') : ''}`, 16, 58);
     // progress bar
     const bw = Math.min(360, viewW - 60), bx = viewW / 2 - bw / 2, by = 38, pos = x => bx + bw * Math.max(0, Math.min(1, x / c.goal.x));
     ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(bx, by - 4, bw, 8);
