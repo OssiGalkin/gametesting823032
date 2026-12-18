@@ -92,18 +92,12 @@ function spawnGate(state, c) {
   if (g.loopLeft > 0 && !g.loopOpen) { state.items.push({ kind: 'arch', z: g.nextZ - 420, name: 'Foreach' }); g.loopOpen = true; }
   const qi = pickQuestion(state, c), q = c.questions[qi];
   state.items.push({ kind: 'gate', z: g.nextZ, q: qi, good: Math.random() < 0.5 ? -1 : 1, alt: Math.floor(Math.random() * (1 + (q.alts || []).length)), done: false, hit: 0, deadline: null, readT: 0 });
-  const mid = g.nextZ + spacing / 2, shapes = c.processes[g.procIdx % c.processes.length].shapes.filter(x => x.type !== 'end' && x.type !== 'decision');
-  const take = () => shapes[(g.decoIdx = (g.decoIdx || 0) + 1) % shapes.length] || { type: 'task', name: 'Task' };
+  const mid = g.nextZ + spacing / 2;
   g.spawned++; g.gatesLeft--;
-  if (g.gatesLeft > 0) {  // the last gate of a Process leaves room for Return/Start
-    if (Math.random() < 0.45) {
-      const L = Math.random() < 0.5 ? -1 : 1, t = take();
-      state.items.push({ kind: 'link', z: mid, from: L });
-      state.items.push({ kind: 'side', z: mid, lane: L, type: 'decision', name: '' });
-      state.items.push({ kind: 'side', z: mid, lane: -L, type: t.type, name: t.name });
-    } else {
-      for (const L of [-1, 1]) { const t = take(); state.items.push({ kind: 'side', z: mid + (L > 0 ? 220 : -220), lane: L, type: t.type, name: t.name }); }
-    }
+  if (g.gatesLeft > 0 && Math.random() < 0.45) {  // scenery: one dimmed decision diamond linking the tracks, never a pair of shapes
+    const L = Math.random() < 0.5 ? -1 : 1;
+    state.items.push({ kind: 'link', z: mid, from: L });
+    state.items.push({ kind: 'side', z: mid, lane: L, type: 'decision', name: '' });
   }
   if (g.loopOpen) { g.loopLeft--; if (g.loopLeft <= 0) { state.items.push({ kind: 'arch', z: g.nextZ + 420, name: 'end Foreach' }); g.loopOpen = false; } }
   g.nextZ += spacing;
