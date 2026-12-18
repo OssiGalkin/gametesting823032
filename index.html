@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Game</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
   canvas { display: block; width: 100vw; height: 100vh; }
   #toast { position: fixed; right: 12px; bottom: 12px; padding: 6px 10px; font: 12px sans-serif;
     color: #ddd; background: rgba(0,0,0,.6); border-radius: 6px; opacity: 0; transition: opacity .4s; pointer-events: none; }

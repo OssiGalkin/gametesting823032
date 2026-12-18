@@ -20,7 +20,7 @@ function save() {
 }
 
 function resize() {
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.floor(innerWidth * dpr);
   canvas.height = Math.floor(innerHeight * dpr);
   state.view = { width: innerWidth, height: innerHeight, dpr };
@@ -29,12 +29,25 @@ addEventListener('resize', resize);
 resize();
 
 // Input stored as plain data in state.input.
-state.input = { keys: {}, pointer: null };
+state.input = { keys: {}, pointer: null, touches: {}, touchMode: false };
 addEventListener('keydown', e => { state.input.keys[e.key] = true; });
 addEventListener('keyup', e => { state.input.keys[e.key] = false; });
-addEventListener('pointerdown', e => { state.input.pointer = { x: e.clientX, y: e.clientY, down: true }; });
-addEventListener('pointermove', e => { if (state.input.pointer) Object.assign(state.input.pointer, { x: e.clientX, y: e.clientY }); });
-addEventListener('pointerup', () => { if (state.input.pointer) state.input.pointer.down = false; });
+addEventListener('pointerdown', e => {
+  state.input.pointer = { x: e.clientX, y: e.clientY, down: true };
+  if (e.pointerType !== 'mouse') { state.input.touchMode = true; state.input.touches[e.pointerId] = { x: e.clientX, y: e.clientY }; }
+});
+addEventListener('pointermove', e => {
+  if (state.input.pointer) Object.assign(state.input.pointer, { x: e.clientX, y: e.clientY });
+  const t = state.input.touches[e.pointerId]; if (t) { t.x = e.clientX; t.y = e.clientY; }
+});
+const release = e => { if (state.input.pointer) state.input.pointer.down = false; delete state.input.touches[e.pointerId]; };
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
+// never leave keys/touches stuck when the page loses focus
+const clearInput = () => { state.input.keys = {}; state.input.touches = {}; };
+addEventListener('blur', clearInput);
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
+addEventListener('contextmenu', e => e.preventDefault());
 
 let toastTimer;
 function toast(msg) {

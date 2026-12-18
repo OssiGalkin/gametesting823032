@@ -7,6 +7,7 @@ Plain HTML + ES modules, no build step, served by GitHub Pages from `main`.
 - `state`: one plain-data object living for the whole session. Never recreated by updates. No methods or closures.
 - `logic.js`: exports `update(state, dt, config)`, `render(ctx, state, config)`, optional `migrate(state, fromVersion)`. All gameplay here. No module-level mutable state (it's lost on swap).
 - `config.json`: tuning values (speeds, spawn rates, colours, level data).
+- Input: `state.input` holds `keys`, `pointer`, `touches` (id -> {x,y}, multitouch) and `touchMode`; all plain data, filled by main.js. Touch buttons are laid out, hit-tested and drawn in logic.js (`layout`, `touchState`), so they hot-swap.
 - `version.json`: `{ "version": N }`. main.js polls it every 3 s and hot-swaps logic + config when N changes.
 
 ## Workflow rules

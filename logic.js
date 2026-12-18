@@ -5,6 +5,16 @@ const GAME_V = 2;
 
 function freshGame() { return { v: GAME_V, screen: 'title', camX: 0, prevEnter: false, banner: '', bannerT: 0, best: 0, checkpoint: 0, runT: 0, extra: 0, bestTime: 0 }; }
 
+function layout(w, h) {
+  return { left: { x: 70, y: h - 70, r: 42 }, right: { x: 170, y: h - 70, r: 42 }, jump: { x: w - 70, y: h - 80, r: 50 }, throw: { x: w - 175, y: h - 60, r: 40 }, up: { x: w - 250, y: h - 125, r: 26 }, down: { x: w - 250, y: h - 70, r: 26 } };
+}
+
+function touchState(state) {
+  const t = Object.values(state.input.touches || {}), L = layout(state.view.width, state.view.height);
+  const hit = b => t.some(q => Math.hypot(q.x - b.x, q.y - b.y) <= b.r * 1.15);
+  return { any: t.length > 0, left: hit(L.left), right: hit(L.right), jump: hit(L.jump), throw: hit(L.throw), up: hit(L.up), down: hit(L.down) };
+}
+
 function newPlayer(c, x) {
   return { x, y: 300, w: 26, h: 40, vx: 0, vy: 0, hp: c.player.hp, facing: 1, aim: c.player.startAim, onGround: false, cd: 0, inv: 0 };
 }
@@ -114,16 +124,20 @@ export function update(state, dt, config) {
   migrate(state);
   const c = withForts(state, config), g = state.game;
   state.time += dt;
-  const enter = k(state, 'Enter');
-  const pressed = enter && !g.prevEnter;
-  g.prevEnter = enter;
+  const tc = touchState(state);
+  const menuNow = k(state, 'Enter') || tc.any;
+  const menuPressed = menuNow && !g.prevEnter;
+  g.prevEnter = menuNow;
 
-  if (g.screen === 'title' || g.screen === 'win') { if (pressed) startGame(state, c); return; }
+  if (g.screen === 'title' || g.screen === 'win') { if (menuPressed) { startGame(state, c); g.prevThrow = true; } return; }
   if (g.screen === 'over') {
     state.player.vx = 0; body(state.player, dt, c, platforms(c));
-    if (pressed || k(state, ' ')) respawn(state, c);
+    if (menuPressed || k(state, ' ')) { respawn(state, c); g.prevThrow = true; }
     return;
   }
+  const throwNow = k(state, 'Enter') || tc.throw;
+  const pressed = throwNow && !g.prevThrow;
+  g.prevThrow = throwNow;
 
   const p = state.player;
   if (p.hp === undefined) Object.assign(state.player, newPlayer(c, c.player.startX));
@@ -132,13 +146,13 @@ export function update(state, dt, config) {
   const plats = platforms(c);
 
   // --- Santa ---
-  const dir = (k(state, 'd', 'D', 'ArrowRight') ? 1 : 0) - (k(state, 'a', 'A', 'ArrowLeft') ? 1 : 0);
+  const dir = (k(state, 'd', 'D', 'ArrowRight') || tc.right ? 1 : 0) - (k(state, 'a', 'A', 'ArrowLeft') || tc.left ? 1 : 0);
   p.vx = dir * c.player.speed * (inDrift(c, p) ? c.drift.slow : 1);
   if (dir) p.facing = dir;
-  if (k(state, 'w', 'W', 'ArrowUp')) p.aim += c.player.aimSpeed * dt;
-  if (k(state, 's', 'S', 'ArrowDown')) p.aim -= c.player.aimSpeed * dt;
+  if (k(state, 'w', 'W', 'ArrowUp') || tc.up) p.aim += c.player.aimSpeed * dt;
+  if (k(state, 's', 'S', 'ArrowDown') || tc.down) p.aim -= c.player.aimSpeed * dt;
   p.aim = Math.max(c.player.aimMin, Math.min(c.player.aimMax, p.aim));
-  if (k(state, ' ') && p.onGround) { p.vy = -c.player.jump; p.onGround = false; }
+  if ((k(state, ' ') || tc.jump) && p.onGround) { p.vy = -c.player.jump; p.onGround = false; }
   p.cd -= dt; p.inv -= dt;
   if (pressed && p.cd <= 0) { p.cd = c.player.reload; throwBall(state, 'p', p.x + p.w / 2 + p.facing * 10, p.y + 8, p.aim * Math.PI / 180, c.player.throwPower, p.facing); }
   if (p.inv > 0 && p.hp > 0) { /* knockback decays via vx overwrite next frame */ }
@@ -462,9 +476,9 @@ export function render(ctx, state, config) {
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 150, viewW, 200);
     ctx.fillStyle = c.colors.text; ctx.font = `${c.welcome.fontSize}px sans-serif`;
     ctx.globalAlpha = 0.8 + 0.2 * Math.sin(state.time * 2); ctx.fillText(c.welcome.text, viewW / 2, 230); ctx.globalAlpha = 1;
-    ctx.font = '22px sans-serif'; ctx.fillText(c.welcome.subtitle, viewW / 2, 290);
+    ctx.font = '22px sans-serif'; ctx.fillText(state.input.touchMode ? 'Tonttujen lumisota · napauta ruutua aloittaaksesi' : c.welcome.subtitle, viewW / 2, 290);
     ctx.font = '16px sans-serif'; ctx.fillStyle = '#b3d4ff';
-    ctx.fillText('A/D juokse · Space hyppää · W/S tähtää · Enter heitä · juokse kotiin sutta pakoon!', viewW / 2, 325);
+    ctx.fillText(state.input.touchMode ? '◀ ▶ juokse · ⤒ hyppää · ❄ heitä · ▲▼ tähtää · juokse kotiin sutta pakoon!' : 'A/D juokse · Space hyppää · W/S tähtää · Enter heitä · juokse kotiin sutta pakoon!', viewW / 2, 325);
   } else {
     ctx.textAlign = 'left'; ctx.font = 'bold 20px sans-serif';
     for (let i = 0; i < c.player.hp; i++) { ctx.fillStyle = i < (p.hp || 0) ? '#ef5350' : 'rgba(255,255,255,.25)'; ctx.fillText('♥', 16 + i * 26, 28); }
@@ -487,15 +501,33 @@ export function render(ctx, state, config) {
     if (g.screen === 'over') {
       ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 150, viewW, 220);
       ctx.fillStyle = '#fff'; ctx.font = 'bold 50px sans-serif'; ctx.fillText('Susi sai sinut kiinni!', viewW / 2, 210);
-      ctx.font = '24px sans-serif'; ctx.fillText('Paina Enter tai Space: jatka tarkistuspisteestä', viewW / 2, 290);
+      ctx.font = '24px sans-serif'; ctx.fillText(state.input.touchMode ? 'Napauta ruutua: jatka tarkistuspisteestä' : 'Paina Enter tai Space: jatka tarkistuspisteestä', viewW / 2, 290);
     }
     if (g.screen === 'win') {
       ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 130, viewW, 260);
       ctx.fillStyle = '#ffd54f'; ctx.font = 'bold 54px sans-serif'; ctx.fillText('Pääsit karkuun!', viewW / 2, 195);
       ctx.fillStyle = '#fff'; ctx.font = '24px sans-serif';
       ctx.fillText(`Aika ${Math.floor(g.runT / 60)}:${String(Math.floor(g.runT % 60)).padStart(2, '0')}   Pisteet ${state.score}   Porot ${state.herd}`, viewW / 2, 255);
-      ctx.fillText('Paina Enter: juokse uudestaan', viewW / 2, 315);
+      ctx.fillText(state.input.touchMode ? 'Napauta ruutua: juokse uudestaan' : 'Paina Enter: juokse uudestaan', viewW / 2, 315);
     }
   }
   ctx.restore();
+
+  // touch controls (screen space, CSS pixels)
+  if (state.input.touchMode) {
+    if (width < height) {
+      ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(0, height / 2 - 50, width, 100);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('Käännä puhelin vaakaan', width / 2, height / 2);
+    } else if (g.screen === 'play') {
+      const L = layout(width, height), T = touchState(state);
+      const btn = (b, label, on) => {
+        ctx.globalAlpha = on ? 0.7 : 0.38; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill();
+        ctx.globalAlpha = 0.8; ctx.strokeStyle = '#0b1d3a'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.globalAlpha = 0.9; ctx.fillStyle = '#0b1d3a'; ctx.font = `bold ${Math.round(b.r * 0.7)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, b.x, b.y + 1);
+        ctx.globalAlpha = 1;
+      };
+      btn(L.left, '◀', T.left); btn(L.right, '▶', T.right); btn(L.jump, '⤒', T.jump); btn(L.throw, '❄', T.throw); btn(L.up, '▲', T.up); btn(L.down, '▼', T.down);
+    }
+  }
 }
