@@ -69,7 +69,7 @@ function spawnJunction(state, c, first) {
   // Process change on both parallel tracks: Return of the old Process, Start of the new one (no merged section)
   let z = first ? 500 : g.nextZ - R.gateGap / 2 + 300;
   if (prev) { for (const L of [-1, 1]) items.push({ kind: 'side', z, lane: L, type: 'return', name: 'Return' }); z += R.decoGap; }
-  for (const L of [-1, 1]) items.push({ kind: 'side', z, lane: L, type: 'start', name: proc.name });
+  for (const L of [-1, 1]) items.push({ kind: 'side', z, lane: L, type: 'start', name: 'Start' });
   items.push({ kind: 'pstart', z, name: proc.name, done: false });
   if (first) g.nextZ = z + R.gapAfterSplit;
 
