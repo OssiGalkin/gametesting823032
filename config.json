@@ -11,11 +11,12 @@
  "game": {
   "lives": 3,
   "cruise": 1100,
+    "transit": 2200,
   "readBase": 3.2,
   "readPerChar": 0.035,
   "readMax": 9,
   "holdOk": 1.0,
-  "holdBad": 3.6
+  "holdBad": 2.5
  },
  "road": {
   "laneOffset": 120,
@@ -25,8 +26,8 @@
   "curveB": 40,
   "curveL": 1400,
   "mergeRamp": 420,
-  "decoGap": 520,
-  "gapAfterSplit": 1600,
+  "decoGap": 420,
+  "gapAfterSplit": 1100,
   "gatesMin": 3,
   "gatesMax": 5,
   "loopChance": 0.45,
@@ -36,7 +37,7 @@
   "camH": 110,
   "horizon": 230,
   "flowHalf": 5,
-  "hitDist": 240,
+  "hitDist": 70,
   "gateGap": 2600
  },
  "palette": {

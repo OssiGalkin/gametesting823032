@@ -172,11 +172,18 @@ export function update(state, dt, config) {
     return;
   }
   if (escP) { g.paused = true; return; }
+  if (rP) { startGame(state, c); return; }
+  if (g.pickT > 0) g.pickT -= dt;
 
   // steering: arrow keys / A-D, or click/tap the left or right half of the screen
   if (k(state, 'a', 'A', 'ArrowLeft')) g.lane = -1;
   if (k(state, 'd', 'D', 'ArrowRight')) g.lane = 1;
   if (click && ptr) g.lane = ptr.x < state.view.width / 2 ? -1 : 1;
+
+  // reload or long frame gap (tab hidden, page reloaded): give the current question its full reading time again
+  const now = Date.now();
+  if (g.wall && now - g.wall > 1500) { const q0 = currentGate(state); if (q0 && q0.deadline !== null) q0.deadline = state.time + q0.readT; }
+  g.wall = now;
 
   // speed: cruise between questions, but always leave the full reading time before a gate
   const cur = currentGate(state);
@@ -184,11 +191,14 @@ export function update(state, dt, config) {
   if (cur) {
     const q = c.questions[cur.q];
     if (cur.deadline === null && state.time >= g.holdUntil && !state.merges.some(m => m.b > g.pz && m.a < cur.z)) { /* both tracks fully split from kart to gate */ cur.readT = readTime(c, q, cur); cur.deadline = state.time + cur.readT; }
-    if (cur.deadline !== null && spaceP && g.lane !== 0) cur.deadline = Math.min(cur.deadline, state.time + 0.5);
-    const left = cur.deadline !== null ? cur.deadline - state.time : (g.holdUntil - state.time) + readTime(c, q, cur);
+    if (cur.deadline !== null && spaceP) { if (g.lane !== 0) cur.deadline = Math.min(cur.deadline, state.time + 0.5); else g.pickT = 1.2; }
     const dist = cur.z - c.road.hitDist - g.pz;
-    v = Math.min(c.game.cruise, Math.max(0, dist) / Math.max(0.05, left));
-    if (left <= 0) v = c.game.cruise;
+    if (cur.deadline === null && state.time >= g.holdUntil) v = c.game.transit;  // hurry through a junction until the tracks split
+    else {
+      const left = cur.deadline !== null ? cur.deadline - state.time : (g.holdUntil - state.time) + readTime(c, q, cur);
+      v = left <= 0 ? c.game.cruise : Math.min(c.game.cruise, Math.max(0, dist) / Math.max(0.05, left));
+    }
+    v = Math.min(v, Math.max(0, dist) / 0.25 + 20);  // never overshoot the gate before its question was shown
   }
   g.speed = v;
   g.pz += v * dt;
@@ -317,6 +327,8 @@ export function render(ctx, state, config) {
   // BPMN shapes standing on the flow line, styled like the Frends Process Editor
   const drawShape = (type, xw, zw, fill, label) => {
     const zr = zw - pz; if (zr < 30 || zr > R.far) return;
+    const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * Math.max(0, Math.min(1, (R.far * 0.75 - zr) / (R.far * 0.35)));
+    if (ctx.globalAlpha <= 0.01) { ctx.globalAlpha = a0; return; }
     const [gx, gy, s] = P(xw, zr);
     const border = fill === pal.good ? pal.good : fill === pal.bad ? pal.bad : null;
     const tint = border ? (border === pal.good ? 'rgba(46,158,79,.55)' : 'rgba(229,57,53,.55)') : pal.shape;
@@ -382,6 +394,7 @@ export function render(ctx, state, config) {
       ctx.moveTo(x + 34 * s, y); ctx.lineTo(x, y); ctx.lineTo(x, y + h); ctx.lineTo(x + 34 * s, y + h); ctx.stroke();
       txt(label, gx + 10 * s, y + h / 2, 24, 190, false);
     }
+    ctx.globalAlpha = a0;
   };
   const visible = state.items.filter(it => it.z - pz > -120 && it.z - pz < R.far).sort((a, b) => b.z - a.z);
   for (const it of visible) {
@@ -425,13 +438,14 @@ export function render(ctx, state, config) {
 
   ctx.textBaseline = 'middle';
   if (g.screen === 'title') {
-    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 140, W, 220);
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 140, W, 240);
     ctx.fillStyle = c.colors.text; ctx.textAlign = 'center'; ctx.font = `${c.welcome.fontSize}px sans-serif`;
     ctx.globalAlpha = 0.8 + 0.2 * Math.sin(state.time * 2); ctx.fillText(c.welcome.text, cx, 205); ctx.globalAlpha = 1;
     ctx.font = '24px sans-serif'; ctx.fillText(c.welcome.subtitle, cx, 268);
     ctx.font = '16px sans-serif'; ctx.fillStyle = '#b3c7ff';
     ctx.fillText(`${c.exam.total} questions, easy to hard · 3 mistakes end the run · finish with ≥${c.exam.passPct}% of points to pass`, cx, 305);
-    ctx.fillText(`← / → or click a side to pick the track with the correct answer · Space: go now · Esc: pause${g.best ? `   ·   Best: ${g.best}` : ''}`, cx, 330);
+    ctx.fillText(`Points: easy 1 · medium 2 · hard 3 (max ${(() => { const E = c.exam; return E.easy + 2 * E.medium + 3 * (E.total - E.easy - E.medium); })()})`, cx, 355);
+    ctx.fillText(`← / → or click a side to pick the track with the correct answer · Space: go now · Esc: pause · R: restart${g.best ? `   ·   Best: ${g.best}` : ''}`, cx, 330);
   } else {
     // HUD
     ctx.textAlign = 'left'; ctx.fillStyle = '#f2f2f2'; ctx.font = 'bold 22px sans-serif'; ctx.fillText(`Points ${g.score}`, 16, 26);
@@ -470,10 +484,11 @@ export function render(ctx, state, config) {
       }
     }
 
-    if (next && next.deadline !== null && g.lane === 0 && g.overT <= 0) {
-      ctx.textAlign = 'center'; ctx.fillStyle = '#ffeb3b'; ctx.font = 'bold 16px sans-serif'; ctx.fillText('Choose a track: ← / → or click a side', cx, 200);
-    } else if (next && next.deadline !== null && g.overT <= 0) {
-      ctx.textAlign = 'center'; ctx.fillStyle = '#c9ced6'; ctx.font = '15px sans-serif'; ctx.fillText('Space: go now', cx, 200);
+    if (next && next.deadline !== null && g.overT <= 0) {
+      const hy = 78 + 30 + wrap(ctx, c.questions[next.q].title, Math.min(560, W - 40)).length * 24 + 18;
+      ctx.textAlign = 'center'; ctx.fillStyle = pal.card; ctx.beginPath(); ctx.roundRect(cx - 250, hy - 14, 500, 28, 8); ctx.fill();
+      if (g.lane === 0) { ctx.fillStyle = g.pickT > 0 && Math.sin(state.time * 20) > 0 ? '#ffffff' : '#ffeb3b'; ctx.font = 'bold 16px sans-serif'; ctx.fillText(g.pickT > 0 ? 'Choose a track first: ← / → or click a side' : 'New question: choose a track (← / → or click a side)', cx, hy); }
+      else { ctx.fillStyle = '#c9ced6'; ctx.font = '15px sans-serif'; ctx.fillText('Space: go now', cx, hy); }
     }
     // feedback (only while the kart holds between questions)
     if (g.fbT > 0 && g.fb && g.screen === 'play') {
