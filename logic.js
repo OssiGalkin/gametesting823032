@@ -75,6 +75,16 @@ function spawnGate(state, c) {
   const spacing = Math.max(R.gapMin, R.gapStart - g.spawned * R.gapShrink);
   if (g.loopLeft > 0 && !g.loopOpen) { state.items.push({ kind: 'arch', z: g.nextZ - 420, name: 'Foreach' }); g.loopOpen = true; }
   state.items.push({ kind: 'gate', z: g.nextZ, q: pickQuestion(state, c), good: Math.random() < 0.5 ? -1 : 1, done: false, hit: 0 });
+  const mid = g.nextZ + spacing / 2, shapes = c.processes[g.procIdx % c.processes.length].shapes.filter(x => x.type !== 'end' && x.type !== 'decision');
+  const take = () => { const x = shapes[(g.decoIdx = (g.decoIdx || 0) + 1) % shapes.length] || { type: 'task', name: 'Task' }; return x; };
+  if (Math.random() < 0.45) {
+    const L = Math.random() < 0.5 ? -1 : 1, t = take();
+    state.items.push({ kind: 'link', z: mid, from: L });
+    state.items.push({ kind: 'side', z: mid, lane: L, type: 'decision', name: '' });
+    state.items.push({ kind: 'side', z: mid, lane: -L, type: t.type, name: t.name });
+  } else {
+    for (const L of [-1, 1]) { const t = take(); state.items.push({ kind: 'side', z: mid + (L > 0 ? 220 : -220), lane: L, type: t.type, name: t.name }); }
+  }
   g.spawned++; g.gatesLeft--;
   if (g.loopOpen) { g.loopLeft--; if (g.loopLeft <= 0) { state.items.push({ kind: 'arch', z: g.nextZ + 420, name: 'end Foreach' }); g.loopOpen = false; } }
   g.nextZ += spacing;
@@ -190,11 +200,9 @@ export function render(ctx, state, config) {
   const sky = ctx.createLinearGradient(0, 0, 0, hor);
   sky.addColorStop(0, pal.skyTop); sky.addColorStop(1, pal.skyBottom);
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hor + 1);
-  ctx.fillStyle = 'rgba(255,255,255,.7)';
-  for (let i = 0; i < 50; i++) ctx.fillRect((i * 151.3 + 40) % W, (i * 37.7) % (hor - 30), 1.6, 1.6);
   ctx.fillStyle = pal.ground; ctx.fillRect(0, hor, W, H - hor);
   // BPMN-canvas dots on the ground
-  ctx.fillStyle = 'rgba(122,162,255,.35)';
+  ctx.fillStyle = 'rgba(80,100,140,.28)';
   for (let zw = Math.ceil(pz / 380) * 380; zw < pz + R.far; zw += 380) {
     const zr = zw - pz;
     for (let i = -10; i <= 10; i++) { const [x, y, s] = P(curve(c, zw) + i * 210, zr); if (x > -5 && x < W + 5) ctx.fillRect(x - s, y - s * 0.5, s * 2.2, s * 1.1); }
@@ -206,31 +214,36 @@ export function render(ctx, state, config) {
     const a = P(xf - hw, zf), b = P(xf + hw, zf), d = P(xn + hw, zn), e = P(xn - hw, zn);
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(d[0], d[1]); ctx.lineTo(e[0], e[1]); ctx.closePath(); ctx.fill();
   };
+  // tracks are BPMN sequence flows: thin lines on the canvas
   for (let i = zs.length - 1; i > 0; i--) {
     const zf = zs[i], zn = zs[i - 1], wf = pz + zf, wn = pz + zn;
-    const band = Math.floor(wn / 260) % 2 === 0;
-    for (const L of [-1, 1]) {
-      const xf = laneX(state, c, L, wf), xn = laneX(state, c, L, wn);
-      quad(xf, xn, zf, zn, R.laneHalf + R.edge, pal.edge);
-    }
-    for (const L of [-1, 1]) {
-      const xf = laneX(state, c, L, wf), xn = laneX(state, c, L, wn);
-      quad(xf, xn, zf, zn, R.laneHalf, band ? pal.lane : pal.lane2);
-    }
+    for (const L of [-1, 1]) quad(laneX(state, c, L, wf), laneX(state, c, L, wn), zf, zn, R.flowHalf, pal.flow);
   }
-  // sequence-flow chevrons
-  ctx.strokeStyle = 'rgba(47,91,211,.45)'; ctx.lineCap = 'round';
-  for (let zw = Math.ceil(pz / 420) * 420; zw < pz + R.far * 0.55; zw += 420) {
-    if (state.items.some(it => Math.abs(it.z - zw) < 260)) continue;
-    for (const L of [-1, 1]) {
-      const x = laneX(state, c, L, zw), zr = zw - pz;
-      const p1 = P(x - 36, zr - 30), p2 = P(x, zr + 30), p3 = P(x + 36, zr - 30);
-      ctx.lineWidth = Math.max(1, 9 * p2[2]); ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.stroke();
-    }
+  // horizontal sequence flows joining the tracks (from a decision to the other track)
+  const arrow = (x, zr, dirX, dirZ) => {
+    const a = P(x + dirX * 30, zr + dirZ * 30), b = P(x - dirX * 30 - dirZ * 22, zr - dirZ * 30 + dirX * 22), d = P(x - dirX * 30 + dirZ * 22, zr - dirZ * 30 - dirX * 22);
+    ctx.fillStyle = pal.flow; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill();
+  };
+  for (const it of state.items) {
+    if (it.kind !== 'link') continue;
+    const zr = it.z - pz; if (zr < -100 || zr > R.far) continue;
+    const xa = laneX(state, c, it.from, it.z), xb = laneX(state, c, -it.from, it.z);
+    if (Math.abs(xa - xb) < 60) continue;
+    const p = [P(xa, zr - R.flowHalf), P(xb, zr - R.flowHalf), P(xb, zr + R.flowHalf), P(xa, zr + R.flowHalf)];
+    ctx.fillStyle = pal.flow; ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill();
+    arrow(xb - Math.sign(xb - xa) * 125, zr, Math.sign(xb - xa), 0);
+  }
+  // arrowheads where a flow enters a shape
+  for (const it of state.items) {
+    const zr = it.z - pz; if (zr < -60 || zr > R.far * 0.7) continue;
+    const half = it.kind === 'gate' ? (c.questions[it.q].shape === 'decision' ? 190 : 170) : it.type === 'decision' ? 190 : 170;
+    if (it.kind === 'gate') for (const L of [-1, 1]) arrow(laneX(state, c, L, it.z - half - 32), zr - half - 32, 0, 1);
+    else if (it.kind === 'side') arrow(laneX(state, c, it.lane, it.z - half - 32), zr - half - 32, 0, 1);
+    else if (it.kind === 'deco' || it.kind === 'start') arrow(curve(c, it.z - half - 32), zr - half - 32, 0, 1);
   }
   // haze near the horizon
   const haze = ctx.createLinearGradient(0, hor, 0, hor + 40);
-  haze.addColorStop(0, pal.skyBottom); haze.addColorStop(1, 'rgba(29,47,107,0)');
+  haze.addColorStop(0, pal.skyBottom); haze.addColorStop(1, 'rgba(238,242,249,0)');
   ctx.fillStyle = haze; ctx.fillRect(0, hor, W, 40);
 
   // shapes on the road, far -> near
@@ -261,6 +274,10 @@ export function render(ctx, state, config) {
         if (it.done) fill = L === it.good ? pal.good : pal.bad;
         drawShape(q.shape, laneX(state, c, L, it.z), it.z, fill, TYPE_LABEL[q.shape] || 'Task');
       }
+    } else if (it.kind === 'side') {
+      drawShape(it.type, laneX(state, c, it.lane, it.z), it.z, pal.shape, it.name);
+    } else if (it.kind === 'link') {
+      continue;
     } else if (it.kind === 'arch') {
       const zr = it.z - pz, x0 = curve(c, it.z);
       const [lx, ly, s] = P(x0 - 240, zr), [rx] = P(x0 + 240, zr), top = R.horizon + (R.camH - 300) * s;
@@ -297,12 +314,12 @@ export function render(ctx, state, config) {
     ctx.fillText(`Three wrong and the Process fails.${g.best ? `   Best: ${g.best}` : ''}`, cx, 330);
   } else {
     // HUD
-    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = 'bold 22px sans-serif'; ctx.fillText(`Points ${g.score}`, 16, 26);
-    for (let i = 0; i < c.game.lives; i++) { ctx.fillStyle = i < g.strikes ? pal.bad : 'rgba(255,255,255,.25)'; ctx.font = 'bold 22px sans-serif'; ctx.fillText('✖', 140 + i * 26, 26); }
-    ctx.textAlign = 'right'; ctx.fillStyle = '#b3c7ff'; ctx.font = '15px sans-serif';
+    ctx.textAlign = 'left'; ctx.fillStyle = '#10204a'; ctx.font = 'bold 22px sans-serif'; ctx.fillText(`Points ${g.score}`, 16, 26);
+    for (let i = 0; i < c.game.lives; i++) { ctx.fillStyle = i < g.strikes ? pal.bad : 'rgba(16,32,74,.2)'; ctx.font = 'bold 22px sans-serif'; ctx.fillText('✖', 140 + i * 26, 26); }
+    ctx.textAlign = 'right'; ctx.fillStyle = '#3a4f80'; ctx.font = '15px sans-serif';
     ctx.fillText(`${Math.round(g.speed / 10)} km/h`, W - 16, 26);
     if (g.bannerT > 0) {
-      ctx.globalAlpha = Math.min(1, g.bannerT); ctx.textAlign = 'center'; ctx.fillStyle = '#c8f7d4'; ctx.font = 'bold 20px sans-serif';
+      ctx.globalAlpha = Math.min(1, g.bannerT); ctx.textAlign = 'center'; ctx.fillStyle = '#1b6b34'; ctx.font = 'bold 20px sans-serif';
       ctx.fillText(`▶ Process: ${g.banner}`, cx, 60); ctx.globalAlpha = 1;
     }
 
