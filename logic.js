@@ -1,25 +1,364 @@
-// All gameplay code. Hot-swapped: no module-level mutable state.
-export function migrate(state, fromVersion) {
-  state.entities ??= [];
-  state.score ??= 0;
-  state.time ??= 0;
-  for (const key of ['quiz', 'balls', 'particles', 'deer', 'herd', 'wolves', 'game', 'fortT', 'fortGone']) delete state[key];
-  state.player = {}; state.entities = []; state.score = 0;
+// Frends Process Rally: drive a kart through Frends Processes, pick the lane whose parameters are right.
+// All gameplay here; no module-level mutable state.
+const V = 3;
+const k = (s, ...n) => n.some(x => s.input.keys[x]);
+const TYPE_LABEL = {
+  task: 'Task', code: 'Code Task', decision: 'Exclusive Decision', trigger: 'Trigger', scope: 'Scope', dmn: 'DMN Task',
+  state: 'Shared State', catch: 'Catch', end: 'Throw', call: 'Call Subprocess', note: 'Statement', start: 'Start', return: 'Return',
+};
+
+export function migrate(state) {
+  if (!state.game || state.game.v !== V) {
+    for (const key of ['quiz', 'balls', 'particles', 'deer', 'herd', 'wolves', 'fortT', 'fortGone', 'entities', 'player']) delete state[key];
+    state.game = { v: V, screen: 'title', pz: 0, x: 0, lane: 1, prevEnter: false, best: 0 };
+    state.items = []; state.merges = []; state.parts = [];
+  }
+  state.items ??= []; state.merges ??= []; state.parts ??= [];
+  state.score ??= 0; state.time ??= 0;
 }
 
+// ---------- track geometry ----------
+function curve(c, z) { const r = c.road; return r.curveA * Math.sin(z / r.curveL) + r.curveB * Math.sin(z / (r.curveL * 0.37) + 1.3); }
+
+function sep(state, c, z) {
+  const T = c.road.mergeRamp, sm = t => t * t * (3 - 2 * t);
+  for (const m of state.merges) {
+    if (z >= m.a && z <= m.b) {
+      if (z < m.a + T) return sm(1 - (z - m.a) / T);
+      if (z > m.b - T) return sm((z - (m.b - T)) / T);
+      return 0;
+    }
+  }
+  return 1;
+}
+
+function laneX(state, c, lane, z) { return curve(c, z) + lane * c.road.laneOffset * sep(state, c, z); }
+
+// ---------- spawning ----------
+function pickQuestion(state, c) {
+  const g = state.game, n = g.spawned, Q = c.questions;
+  const want = n < c.game.easyCount ? 1 : n < c.game.mediumCount ? 2 : 3;
+  const ids = f => Q.map((q, i) => i).filter(i => f(Q[i]) && !g.used.includes(i));
+  let pool = ids(q => q.d === want);
+  if (!pool.length) pool = ids(q => q.d <= want);
+  if (!pool.length) { g.used = []; pool = ids(q => q.d <= want); }
+  const i = pool[Math.floor(Math.random() * pool.length)];
+  g.used.push(i);
+  return i;
+}
+
+function spawnJunction(state, c, first) {
+  const g = state.game, P = c.processes, R = c.road, items = state.items;
+  const prev = first ? null : P[g.procIdx % P.length];
+  if (!first) g.procIdx++;
+  const proc = P[g.procIdx % P.length];
+  const a = g.nextZ;
+  let z = a + R.mergeRamp + 150;
+  if (prev) {
+    const tail = prev.shapes.filter(s => s.type !== 'end' && s.type !== 'decision').slice(-1);
+    for (const s of tail) { items.push({ kind: 'deco', z, type: s.type, name: s.name }); z += R.decoGap; }
+    items.push({ kind: 'deco', z, type: 'return', name: 'Return' }); z += R.decoGap;
+  }
+  items.push({ kind: 'start', z, type: 'start', name: proc.name, done: false }); z += R.decoGap;
+  for (const s of proc.shapes.filter(s => s.type !== 'end' && s.type !== 'decision').slice(0, 2)) { items.push({ kind: 'deco', z, type: s.type, name: s.name }); z += R.decoGap; }
+  const b = z + R.mergeRamp - 150;
+  state.merges.push({ a, b });
+  items.push({ kind: 'deco', z: b - R.mergeRamp + 40, type: 'decision', name: 'Exclusive Decision' });
+  g.nextZ = b + R.gapAfterSplit;
+  g.gatesLeft = R.gatesMin + Math.floor(Math.random() * (R.gatesMax - R.gatesMin + 1));
+  g.loopLeft = Math.random() < R.loopChance ? Math.min(g.gatesLeft, 2 + Math.floor(Math.random() * 2)) : 0;
+  g.loopOpen = false;
+}
+
+function spawnGate(state, c) {
+  const g = state.game, R = c.road;
+  const spacing = Math.max(R.gapMin, R.gapStart - g.spawned * R.gapShrink);
+  if (g.loopLeft > 0 && !g.loopOpen) { state.items.push({ kind: 'arch', z: g.nextZ - 420, name: 'Foreach' }); g.loopOpen = true; }
+  state.items.push({ kind: 'gate', z: g.nextZ, q: pickQuestion(state, c), good: Math.random() < 0.5 ? -1 : 1, done: false, hit: 0 });
+  g.spawned++; g.gatesLeft--;
+  if (g.loopOpen) { g.loopLeft--; if (g.loopLeft <= 0) { state.items.push({ kind: 'arch', z: g.nextZ + 420, name: 'end Foreach' }); g.loopOpen = false; } }
+  g.nextZ += spacing;
+}
+
+function startGame(state, c) {
+  const g = state.game;
+  Object.assign(g, {
+    screen: 'play', pz: 0, x: 0, lane: 1, speed: c.game.startSpeed, score: 0, strikes: 0, answered: 0, spawned: 0, used: [],
+    procIdx: Math.floor(Math.random() * c.processes.length), gatesLeft: 0, loopLeft: 0, loopOpen: false,
+    nextZ: -c.road.mergeRamp - 200, banner: '', bannerT: 0, fb: null, fbT: 0, mistakes: [], overT: 0, tilt: 0, flash: 0,
+  });
+  state.items = []; state.merges = []; state.parts = []; state.score = 0;
+  spawnJunction(state, c, true);
+}
+
+function burst(state, x, y, n, colors, speed) {
+  for (let i = 0; i < n && state.parts.length < 300; i++) {
+    const a = Math.random() * Math.PI * 2, s = speed * (0.3 + Math.random());
+    state.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 120, life: 0.6 + Math.random() * 0.6, color: colors[i % colors.length], r: 3 + Math.random() * 5 });
+  }
+}
+
+// ---------- update ----------
 export function update(state, dt, config) {
+  migrate(state);
+  const c = config, g = state.game;
   state.time += dt;
+  const enter = k(state, 'Enter');
+  const pressed = enter && !g.prevEnter;
+  g.prevEnter = enter;
+
+  for (const q of state.parts) { q.life -= dt; q.vy += 600 * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
+  state.parts = state.parts.filter(q => q.life > 0);
+
+  if (g.screen !== 'play') {
+    g.pz += 160 * dt;
+    g.x += (curve(c, g.pz) - g.x) * Math.min(1, dt * 4);
+    if (pressed) startGame(state, c);
+    return;
+  }
+
+  // steering: hold left/right to sit on that track
+  if (k(state, 'a', 'A', 'ArrowLeft')) g.lane = -1;
+  if (k(state, 'd', 'D', 'ArrowRight')) g.lane = 1;
+  const mult = k(state, 'w', 'W', 'ArrowUp') ? c.game.boost : k(state, 's', 'S', 'ArrowDown') ? c.game.brake : 1;
+  g.pz += g.speed * mult * dt;
+  const target = laneX(state, c, g.lane, g.pz), px = g.x;
+  g.x += (target - g.x) * Math.min(1, dt * 9);
+  g.tilt += (((g.x - px) / Math.max(dt, 1e-3)) * 0.0004 - g.tilt) * Math.min(1, dt * 8);
+
+  while (g.nextZ < g.pz + c.road.far + 600) { if (g.gatesLeft > 0) spawnGate(state, c); else spawnJunction(state, c, false); }
+
+  // pass items
+  for (const it of state.items) {
+    if (it.done || it.z > g.pz) continue;
+    if (it.kind === 'start') { it.done = true; g.banner = it.name; g.bannerT = 3; }
+    if (it.kind === 'gate') {
+      it.done = true; g.answered++;
+      const q = c.questions[it.q];
+      if (g.lane === it.good) {
+        g.score++; state.score = g.score; it.hit = 1;
+        g.fb = { ok: true, text: `+1  ${q.title}` }; g.fbT = 1.4;
+        burst(state, 480, 300, 26, ['#66bb6a', '#a5d6a7', '#ffffff'], 260);
+      } else {
+        g.strikes++; it.hit = -1; g.flash = 0.5;
+        g.mistakes.push({ title: q.title, good: q.good.join(' '), why: q.why });
+        g.fb = { ok: false, text: q.why }; g.fbT = 4.5;
+        burst(state, 480, 330, 60, ['#ff5722', '#ffc107', '#e53935', '#ffffff'], 420);
+        if (g.strikes >= c.game.lives) g.overT = 1.4;
+      }
+      g.speed = Math.min(c.game.maxSpeed, g.speed + c.game.speedUp);
+    }
+  }
+  state.items = state.items.filter(it => it.z > g.pz - 300);
+  state.merges = state.merges.filter(m => m.b > g.pz - 600);
+  if (g.bannerT > 0) g.bannerT -= dt;
+  if (g.fbT > 0) g.fbT -= dt;
+  if (g.flash > 0) g.flash -= dt;
+  if (g.overT > 0) { g.overT -= dt; if (g.overT <= 0) { g.screen = 'over'; g.best = Math.max(g.best || 0, g.score); } }
+}
+
+// ---------- render ----------
+function wrap(ctx, text, maxW) {
+  const out = [];
+  for (const para of String(text).split('\n')) {
+    let line = '';
+    for (const w of para.split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
+    out.push(line);
+  }
+  return out;
+}
+
+function shapeOutline(type) {
+  // ground-plane outline in (dx, dz) units around a centre
+  if (type === 'decision') return [[0, -190], [100, 0], [0, 190], [-100, 0]];
+  if (['trigger', 'start', 'catch', 'end', 'return'].includes(type)) {
+    const pts = []; for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; pts.push([Math.cos(a) * 90, Math.sin(a) * 165]); } return pts;
+  }
+  return [[-92, -170], [92, -170], [92, 170], [-92, 170]];
 }
 
 export function render(ctx, state, config) {
+  migrate(state);
+  const c = config, g = state.game, R = c.road, pal = c.palette;
   const { width, height } = state.view;
-  ctx.fillStyle = config.colors.background;
-  ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = config.colors.text;
-  ctx.font = `${config.welcome.fontSize}px sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.globalAlpha = 0.75 + 0.25 * Math.sin(state.time * 2);
-  ctx.fillText(config.welcome.text, width / 2, height / 2);
+  const sc = height / 540, W = width / sc, H = 540, cx = W / 2, hor = R.horizon;
+  const camX = g.x || 0, pz = g.pz || 0;
+  const P = (xw, zr) => { const s = R.focal / (Math.max(zr, -60) + R.near); return [cx + (xw - camX) * s, hor + R.camH * s, s]; };
+  ctx.save(); ctx.scale(sc, sc);
+
+  // sky + ground
+  const sky = ctx.createLinearGradient(0, 0, 0, hor);
+  sky.addColorStop(0, pal.skyTop); sky.addColorStop(1, pal.skyBottom);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hor + 1);
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  for (let i = 0; i < 50; i++) ctx.fillRect((i * 151.3 + 40) % W, (i * 37.7) % (hor - 30), 1.6, 1.6);
+  ctx.fillStyle = pal.ground; ctx.fillRect(0, hor, W, H - hor);
+  // BPMN-canvas dots on the ground
+  ctx.fillStyle = 'rgba(122,162,255,.35)';
+  for (let zw = Math.ceil(pz / 380) * 380; zw < pz + R.far; zw += 380) {
+    const zr = zw - pz;
+    for (let i = -10; i <= 10; i++) { const [x, y, s] = P(curve(c, zw) + i * 210, zr); if (x > -5 && x < W + 5) ctx.fillRect(x - s, y - s * 0.5, s * 2.2, s * 1.1); }
+  }
+
+  // road: two tracks drawn far -> near
+  const zs = [-60]; for (let z = 0; z < R.far; z += 28 + z * 0.035) zs.push(z); zs.push(R.far);
+  const quad = (xf, xn, zf, zn, hw, col) => {
+    const a = P(xf - hw, zf), b = P(xf + hw, zf), d = P(xn + hw, zn), e = P(xn - hw, zn);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(d[0], d[1]); ctx.lineTo(e[0], e[1]); ctx.closePath(); ctx.fill();
+  };
+  for (let i = zs.length - 1; i > 0; i--) {
+    const zf = zs[i], zn = zs[i - 1], wf = pz + zf, wn = pz + zn;
+    const band = Math.floor(wn / 260) % 2 === 0;
+    for (const L of [-1, 1]) {
+      const xf = laneX(state, c, L, wf), xn = laneX(state, c, L, wn);
+      quad(xf, xn, zf, zn, R.laneHalf + R.edge, pal.edge);
+    }
+    for (const L of [-1, 1]) {
+      const xf = laneX(state, c, L, wf), xn = laneX(state, c, L, wn);
+      quad(xf, xn, zf, zn, R.laneHalf, band ? pal.lane : pal.lane2);
+    }
+  }
+  // sequence-flow chevrons
+  ctx.strokeStyle = 'rgba(47,91,211,.45)'; ctx.lineCap = 'round';
+  for (let zw = Math.ceil(pz / 420) * 420; zw < pz + R.far * 0.55; zw += 420) {
+    if (state.items.some(it => Math.abs(it.z - zw) < 260)) continue;
+    for (const L of [-1, 1]) {
+      const x = laneX(state, c, L, zw), zr = zw - pz;
+      const p1 = P(x - 36, zr - 30), p2 = P(x, zr + 30), p3 = P(x + 36, zr - 30);
+      ctx.lineWidth = Math.max(1, 9 * p2[2]); ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.stroke();
+    }
+  }
+  // haze near the horizon
+  const haze = ctx.createLinearGradient(0, hor, 0, hor + 40);
+  haze.addColorStop(0, pal.skyBottom); haze.addColorStop(1, 'rgba(29,47,107,0)');
+  ctx.fillStyle = haze; ctx.fillRect(0, hor, W, 40);
+
+  // shapes on the road, far -> near
+  const drawShape = (type, xw, zw, fill, label) => {
+    const zr = zw - pz; if (zr < -200 || zr > R.far) return;
+    const pts = shapeOutline(type).map(([dx, dz]) => P(xw + dx, zr + dz));
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    const [, , s] = P(xw, zr);
+    ctx.strokeStyle = pal.stroke; ctx.lineWidth = Math.max(1, (type === 'end' || type === 'return' ? 9 : 4) * s);
+    if (type === 'scope') ctx.setLineDash([12 * s, 8 * s]);
+    ctx.stroke(); ctx.setLineDash([]);
+    if (type === 'catch') { const inner = shapeOutline(type).map(([dx, dz]) => P(xw + dx * 0.8, zr + dz * 0.8)); ctx.beginPath(); inner.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke(); }
+    if (s > 0.12 && label) {
+      const [x, y] = P(xw, zr);
+      const fs = Math.max(8, Math.min(24, 11 * s));
+      ctx.fillStyle = '#10204a'; ctx.font = `bold ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const lines = wrap(ctx, label, 160 * s).slice(0, 3);
+      lines.forEach((l, i) => ctx.fillText(l, x, y + (i - (lines.length - 1) / 2) * fs * 1.1));
+    }
+  };
+  const visible = state.items.filter(it => it.z - pz > -120 && it.z - pz < R.far).sort((a, b) => b.z - a.z);
+  for (const it of visible) {
+    if (it.kind === 'gate') {
+      const q = c.questions[it.q];
+      for (const L of [-1, 1]) {
+        let fill = pal.shape;
+        if (it.done) fill = L === it.good ? pal.good : pal.bad;
+        drawShape(q.shape, laneX(state, c, L, it.z), it.z, fill, TYPE_LABEL[q.shape] || 'Task');
+      }
+    } else if (it.kind === 'arch') {
+      const zr = it.z - pz, x0 = curve(c, it.z);
+      const [lx, ly, s] = P(x0 - 240, zr), [rx] = P(x0 + 240, zr), top = R.horizon + (R.camH - 300) * s;
+      ctx.fillStyle = '#7e57c2'; ctx.fillRect(lx - 9 * s, top, 18 * s, ly - top); ctx.fillRect(rx - 9 * s, top, 18 * s, ly - top);
+      ctx.fillRect(lx - 9 * s, top - 34 * s, rx - lx + 18 * s, 38 * s);
+      ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.max(7, 24 * s)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(it.name, (lx + rx) / 2, top - 15 * s);
+    } else {
+      drawShape(it.type, curve(c, it.z), it.z, it.type === 'start' ? '#c8f7d4' : it.type === 'return' ? '#ffd6d6' : pal.shape, it.type === 'start' ? 'Start' : it.name);
+    }
+  }
+
+  // kart (driver's view)
+  ctx.save(); ctx.translate(cx, H + 10); ctx.rotate(-(g.tilt || 0));
+  ctx.fillStyle = '#20232a'; ctx.beginPath(); ctx.ellipse(-205, -40, 42, 60, 0, 0, 7); ctx.ellipse(205, -40, 42, 60, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#d32f2f'; ctx.beginPath(); ctx.moveTo(-190, 0); ctx.lineTo(-120, -92); ctx.lineTo(120, -92); ctx.lineTo(190, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ff6659'; ctx.fillRect(-120, -92, 240, 10);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 15px sans-serif'; ctx.fillText('FRENDS', 0, -77);
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(0, 30, 95, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+  ctx.restore();
+
+  for (const q of state.parts) { ctx.globalAlpha = Math.max(0, Math.min(1, q.life * 1.6)); ctx.fillStyle = q.color; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
+  if (g.flash > 0) { ctx.fillStyle = `rgba(229,57,53,${g.flash * 0.6})`; ctx.fillRect(0, 0, W, H); }
+
+  ctx.textBaseline = 'middle';
+  if (g.screen === 'title') {
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 140, W, 220);
+    ctx.fillStyle = c.colors.text; ctx.textAlign = 'center'; ctx.font = `${c.welcome.fontSize}px sans-serif`;
+    ctx.globalAlpha = 0.8 + 0.2 * Math.sin(state.time * 2); ctx.fillText(c.welcome.text, cx, 205); ctx.globalAlpha = 1;
+    ctx.font = '24px sans-serif'; ctx.fillText(c.welcome.subtitle, cx, 268);
+    ctx.font = '16px sans-serif'; ctx.fillStyle = '#b3c7ff';
+    ctx.fillText('← / → choose a track · ↑ faster · ↓ slower · drive over the shape whose parameters are right', cx, 305);
+    ctx.fillText(`Three wrong and the Process fails.${g.best ? `   Best: ${g.best}` : ''}`, cx, 330);
+  } else {
+    // HUD
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = 'bold 22px sans-serif'; ctx.fillText(`Points ${g.score}`, 16, 26);
+    for (let i = 0; i < c.game.lives; i++) { ctx.fillStyle = i < g.strikes ? pal.bad : 'rgba(255,255,255,.25)'; ctx.font = 'bold 22px sans-serif'; ctx.fillText('✖', 140 + i * 26, 26); }
+    ctx.textAlign = 'right'; ctx.fillStyle = '#b3c7ff'; ctx.font = '15px sans-serif';
+    ctx.fillText(`${Math.round(g.speed / 10)} km/h`, W - 16, 26);
+    if (g.bannerT > 0) {
+      ctx.globalAlpha = Math.min(1, g.bannerT); ctx.textAlign = 'center'; ctx.fillStyle = '#c8f7d4'; ctx.font = 'bold 20px sans-serif';
+      ctx.fillText(`▶ Process: ${g.banner}`, cx, 60); ctx.globalAlpha = 1;
+    }
+
+    // question cards for the next gate
+    const next = state.items.filter(it => it.kind === 'gate' && !it.done && it.z > pz).sort((a, b) => a.z - b.z)[0];
+    if (next && next.z - pz < R.cardRange && g.screen === 'play') {
+      const q = c.questions[next.q], frac = Math.max(0, Math.min(1, (next.z - pz) / R.cardRange));
+      ctx.textAlign = 'center'; ctx.font = 'bold 21px sans-serif';
+      const tl = wrap(ctx, q.title, Math.min(560, W - 40));
+      const th = 30 + tl.length * 24;
+      ctx.fillStyle = pal.card; ctx.beginPath(); ctx.roundRect(cx - 300, 78, 600, th, 10); ctx.fill();
+      ctx.fillStyle = pal.accent; ctx.font = 'bold 12px sans-serif'; ctx.fillText((TYPE_LABEL[q.shape] || 'Task').toUpperCase(), cx, 92);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 21px sans-serif'; tl.forEach((l, i) => ctx.fillText(l, cx, 112 + i * 24));
+      ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(cx - 280, 78 + th - 8, 560, 4);
+      ctx.fillStyle = frac < 0.3 ? '#ffb74d' : pal.accent; ctx.fillRect(cx - 280, 78 + th - 8, 560 * frac, 4);
+      const cardW = Math.min(250, W * 0.26), cardY = 190;
+      for (const L of [-1, 1]) {
+        const lines = L === next.good ? q.good : q.bad, x0 = L < 0 ? 14 : W - 14 - cardW, active = g.lane === L;
+        ctx.font = '18px sans-serif';
+        const body = lines.flatMap(l => wrap(ctx, l, cardW - 24));
+        const h = 44 + body.length * 23;
+        ctx.fillStyle = pal.card; ctx.beginPath(); ctx.roundRect(x0, cardY, cardW, h, 10); ctx.fill();
+        ctx.strokeStyle = active ? '#ffeb3b' : 'rgba(122,162,255,.5)'; ctx.lineWidth = active ? 3 : 1.5; ctx.stroke();
+        ctx.textAlign = 'left'; ctx.fillStyle = active ? '#ffeb3b' : pal.accent; ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(L < 0 ? '◀ LEFT TRACK' : 'RIGHT TRACK ▶', x0 + 12, cardY + 18);
+        ctx.fillStyle = '#fff'; ctx.font = '18px sans-serif';
+        body.forEach((l, i) => ctx.fillText(l, x0 + 12, cardY + 44 + i * 23));
+      }
+    }
+
+    // feedback
+    if (g.fbT > 0 && g.fb) {
+      ctx.globalAlpha = Math.min(1, g.fbT * 2);
+      ctx.font = 'bold 17px sans-serif';
+      const lines = wrap(ctx, (g.fb.ok ? '✔ ' : '✖ Wrong: ') + g.fb.text, Math.min(620, W - 60)), bh = 20 + lines.length * 22;
+      ctx.fillStyle = g.fb.ok ? 'rgba(46,158,79,.92)' : 'rgba(183,28,28,.94)'; ctx.beginPath(); ctx.roundRect(cx - 320, 360, 640, bh, 10); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; lines.forEach((l, i) => ctx.fillText(l, cx, 381 + i * 22));
+      if (!g.fb.ok) { const r = 40 + (4.5 - g.fbT) * 30; ctx.font = `bold ${Math.min(140, r)}px sans-serif`; ctx.globalAlpha = Math.max(0, g.fbT - 3.2); ctx.fillStyle = pal.bad; ctx.fillText('✖', cx, 300); }
+      else { ctx.font = 'bold 64px sans-serif'; ctx.fillStyle = '#66bb6a'; ctx.fillText('✔', cx, 300 - (1.4 - g.fbT) * 60); }
+      ctx.globalAlpha = 1;
+    }
+
+    if (g.screen === 'over') {
+      ctx.fillStyle = 'rgba(5,10,30,.9)'; ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = 'center'; ctx.fillStyle = pal.bad; ctx.font = 'bold 44px sans-serif'; ctx.fillText('Process failed', cx, 70);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 30px sans-serif'; ctx.fillText(`Points: ${g.score}`, cx, 125);
+      ctx.font = '17px sans-serif'; ctx.fillStyle = '#b3c7ff'; ctx.fillText(`Answered ${g.answered} · best ${g.best}`, cx, 158);
+      ctx.textAlign = 'left'; let y = 200;
+      for (const m of g.mistakes.slice(-3)) {
+        ctx.fillStyle = '#ffcdd2'; ctx.font = 'bold 16px sans-serif'; ctx.fillText('✖ ' + m.title, cx - 330, y); y += 22;
+        ctx.fillStyle = '#c8f7d4'; ctx.font = '15px sans-serif'; ctx.fillText('Right: ' + m.good, cx - 310, y); y += 20;
+        ctx.fillStyle = '#ddd'; for (const l of wrap(ctx, m.why, 640)) { ctx.fillText(l, cx - 310, y); y += 19; }
+        y += 12;
+      }
+      ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = 'bold 20px sans-serif'; ctx.fillText('Press Enter to drive again', cx, H - 30);
+    }
+  }
+  ctx.restore();
 }

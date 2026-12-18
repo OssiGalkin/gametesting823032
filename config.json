@@ -1,4 +1,2181 @@
 {
-  "colors": { "background": "#111827", "text": "#f9fafb" },
-  "welcome": { "text": "Welcome.", "fontSize": 64 }
+ "colors": {
+  "background": "#111827",
+  "text": "#f9fafb"
+ },
+ "welcome": {
+  "text": "Welcome.",
+  "fontSize": 64,
+  "subtitle": "Frends Process Rally · press Enter to drive"
+ },
+ "game": {
+  "lives": 3,
+  "startSpeed": 480,
+  "maxSpeed": 1050,
+  "speedUp": 14,
+  "boost": 1.4,
+  "brake": 0.55,
+  "easyCount": 6,
+  "mediumCount": 16
+ },
+ "road": {
+  "laneOffset": 120,
+  "laneHalf": 72,
+  "edge": 7,
+  "curveA": 90,
+  "curveB": 40,
+  "curveL": 1400,
+  "mergeRamp": 420,
+  "decoGap": 520,
+  "gapAfterSplit": 900,
+  "gatesMin": 3,
+  "gatesMax": 5,
+  "loopChance": 0.45,
+  "far": 5200,
+  "focal": 250,
+  "near": 100,
+  "camH": 110,
+  "horizon": 230,
+  "cardRange": 4300,
+  "gapStart": 2300,
+  "gapMin": 1500,
+  "gapShrink": 35
+ },
+ "palette": {
+  "skyTop": "#070d24",
+  "skyBottom": "#1d2f6b",
+  "ground": "#0c1533",
+  "lane": "#eef3fb",
+  "lane2": "#dce5f3",
+  "edge": "#2f5bd3",
+  "shape": "#ffffff",
+  "stroke": "#23408f",
+  "good": "#2e9e4f",
+  "bad": "#e53935",
+  "card": "rgba(10,20,50,.86)",
+  "accent": "#7aa2ff"
+ },
+ "questions": [
+  {
+   "d": 1,
+   "shape": "note",
+   "title": "Another tool's 'connector' is in Frends a…",
+   "good": [
+    "Task"
+   ],
+   "bad": [
+    "Sequence Flow"
+   ],
+   "why": "The glossary compares a Task to another platform's connector. The arrow is a Sequence Flow."
+  },
+  {
+   "d": 1,
+   "shape": "note",
+   "title": "The arrow between two shapes",
+   "good": [
+    "Sequence Flow"
+   ],
+   "bad": [
+    "Task Link"
+   ],
+   "why": "Shapes are joined by Sequence Flows."
+  },
+  {
+   "d": 1,
+   "shape": "note",
+   "title": "One execution of a Process",
+   "good": [
+    "Process Instance"
+   ],
+   "bad": [
+    "Process Template"
+   ],
+   "why": "Each execution is a Process Instance. A Template is a reusable snapshot of a Process."
+  },
+  {
+   "d": 1,
+   "shape": "code",
+   "title": "Multi-line C# inside a Process",
+   "good": [
+    "Code Task"
+   ],
+   "bad": [
+    "Exclusive Decision"
+   ],
+   "why": "Multi-line C# goes into a Code Task. A Decision only takes a C# boolean."
+  },
+  {
+   "d": 1,
+   "shape": "code",
+   "title": "Assign Variable holds…",
+   "good": [
+    "one C# expression"
+   ],
+   "bad": [
+    "a whole C# class",
+    "with using imports"
+   ],
+   "why": "Assign Variable takes a single C# expression."
+  },
+  {
+   "d": 1,
+   "shape": "note",
+   "title": "Test-run a Process from the Process list",
+   "good": [
+    "Run Once"
+   ],
+   "bad": [
+    "Compile Twice"
+   ],
+   "why": "The Process list action for a manual test run is Run Once."
+  },
+  {
+   "d": 1,
+   "shape": "note",
+   "title": "Gateway Agent",
+   "good": [
+    "API gateway,",
+    "runs no Processes"
+   ],
+   "bad": [
+    "Runs Processes",
+    "at the edge"
+   ],
+   "why": "A Gateway Agent is an API gateway and runs no Processes."
+  },
+  {
+   "d": 1,
+   "shape": "note",
+   "title": "Hierarchy from top to bottom",
+   "good": [
+    "Tenant > Environment >",
+    "Agent Group > Agent"
+   ],
+   "bad": [
+    "Agent > Tenant >",
+    "Agent Group > Environment"
+   ],
+   "why": "Tenant → Environment → Agent Group → Agent."
+  },
+  {
+   "d": 1,
+   "shape": "call",
+   "title": "Subprocess Trigger",
+   "good": [
+    "Manual Trigger only"
+   ],
+   "bad": [
+    "HTTP + Schedule",
+    "Triggers"
+   ],
+   "why": "A Subprocess has only a Manual Trigger and is called from Processes."
+  },
+  {
+   "d": 1,
+   "shape": "note",
+   "title": "The main Frends UI",
+   "good": [
+    "Control Panel"
+   ],
+   "bad": [
+    "Frends Portal"
+   ],
+   "why": "Control Panel is the main UI. Frends Portal is for tenant and plan management."
+  },
+  {
+   "d": 1,
+   "shape": "trigger",
+   "title": "Start every night at 02:00",
+   "good": [
+    "Schedule Trigger"
+   ],
+   "bad": [
+    "File Trigger"
+   ],
+   "why": "Time-based starts use a Schedule Trigger."
+  },
+  {
+   "d": 1,
+   "shape": "trigger",
+   "title": "Receive web requests",
+   "good": [
+    "HTTP or API Trigger"
+   ],
+   "bad": [
+    "Manual Trigger"
+   ],
+   "why": "HTTP and API Triggers receive requests. The Manual Trigger has no endpoint."
+  },
+  {
+   "d": 1,
+   "shape": "decision",
+   "title": "Exclusive Decision condition",
+   "good": [
+    "a C# boolean"
+   ],
+   "bad": [
+    "a SQL query"
+   ],
+   "why": "An Exclusive Decision branches on a C# boolean expression."
+  },
+  {
+   "d": 1,
+   "shape": "scope",
+   "title": "Repeat for every order in a list",
+   "good": [
+    "Foreach"
+   ],
+   "bad": [
+    "Throw"
+   ],
+   "why": "Foreach iterates a collection. Throw raises an error."
+  },
+  {
+   "d": 2,
+   "shape": "task",
+   "title": "HTTP Request · Url",
+   "good": [
+    "{{#env.CRM.BaseUrl}}/orders"
+   ],
+   "bad": [
+    "https://prod-crm.local/orders",
+    "(hardcoded)"
+   ],
+   "why": "Environment-specific values belong in #env. No hardcoded URLs."
+  },
+  {
+   "d": 2,
+   "shape": "task",
+   "title": "HTTP Request · Password",
+   "good": [
+    "#env.CRM.Password",
+    "(Secret type)"
+   ],
+   "bad": [
+    "\"P@ssw0rd\"",
+    "typed in a Code Task"
+   ],
+   "why": "Credentials go in Environment Variables of type Secret."
+  },
+  {
+   "d": 2,
+   "shape": "trigger",
+   "title": "HTTP Trigger · Path",
+   "good": [
+    "api/orders"
+   ],
+   "bad": [
+    "api/{{#var.path}}"
+   ],
+   "why": "Trigger parameters are plain text: no Handlebars or C# is evaluated."
+  },
+  {
+   "d": 2,
+   "shape": "trigger",
+   "title": "File Trigger · Directory",
+   "good": [
+    "#env.Files.Inbox"
+   ],
+   "bad": [
+    "#var.InboxPath"
+   ],
+   "why": "Bare #env references are substituted in Trigger fields. #var is initialised after the Triggers."
+  },
+  {
+   "d": 2,
+   "shape": "code",
+   "title": "Code Task header",
+   "good": [
+    "no using, no NuGet;",
+    "Newtonsoft JObject is there"
+   ],
+   "bad": [
+    "using MyCompany.Lib;",
+    "+ NuGet reference"
+   ],
+   "why": "A Code Task allows no using imports and no NuGets. A library means a Custom Task."
+  },
+  {
+   "d": 2,
+   "shape": "task",
+   "title": "You need a NuGet library",
+   "good": [
+    "Build a Custom Task"
+   ],
+   "bad": [
+    "Paste it into",
+    "a Code Task"
+   ],
+   "why": "Libraries need a Custom Task: C# compiled outside Frends and imported as NuGet."
+  },
+  {
+   "d": 2,
+   "shape": "task",
+   "title": "Task · Retry on failure",
+   "good": [
+    "Max retries: 10"
+   ],
+   "bad": [
+    "Max retries: 50"
+   ],
+   "why": "Task retry allows at most 10 retries."
+  },
+  {
+   "d": 2,
+   "shape": "task",
+   "title": "Task · Retry backoff",
+   "good": [
+    "500 ms * 2^retry",
+    "(1 s … 512 s)"
+   ],
+   "bad": [
+    "fixed 5 s",
+    "between retries"
+   ],
+   "why": "The backoff is 500 ms × 2^retry, from 1 s to 512 s."
+  },
+  {
+   "d": 2,
+   "shape": "task",
+   "title": "HTTP Request gets HTTP 500",
+   "good": [
+    "Success, unless 'Throw",
+    "exception on error response'"
+   ],
+   "bad": [
+    "Always retried",
+    "automatically"
+   ],
+   "why": "Retry runs only when the Task throws. A 4xx/5xx is a success unless that option is on."
+  },
+  {
+   "d": 2,
+   "shape": "catch",
+   "title": "Shapes right after a Catch",
+   "good": [
+    "One shape",
+    "(use a Scope for more)"
+   ],
+   "bad": [
+    "Any number",
+    "of shapes in a row"
+   ],
+   "why": "Catch allows one shape after it. Wrap more in a Scope."
+  },
+  {
+   "d": 2,
+   "shape": "end",
+   "title": "A failure path should end in…",
+   "good": [
+    "Throw"
+   ],
+   "bad": [
+    "Return"
+   ],
+   "why": "End failure paths in Throw so the instance shows as failed."
+  },
+  {
+   "d": 2,
+   "shape": "scope",
+   "title": "Foreach · #result",
+   "good": [
+    "array of every iteration"
+   ],
+   "bad": [
+    "only the last iteration"
+   ],
+   "why": "Foreach collects an array. While keeps the last."
+  },
+  {
+   "d": 2,
+   "shape": "scope",
+   "title": "While · #result",
+   "good": [
+    "the last iteration"
+   ],
+   "bad": [
+    "array of every iteration"
+   ],
+   "why": "While keeps the last result. Foreach collects an array."
+  },
+  {
+   "d": 2,
+   "shape": "catch",
+   "title": "Catch path after a failed HTTP Request",
+   "good": [
+    "log #var.error"
+   ],
+   "bad": [
+    "log #result[HTTP Request]",
+    ".Body"
+   ],
+   "why": "A failed shape has no result. Use #var.error on the error path."
+  },
+  {
+   "d": 2,
+   "shape": "decision",
+   "title": "A value set inside a conditional branch",
+   "good": [
+    "assign it into a pre-",
+    "initialised Process Variable"
+   ],
+   "bad": [
+    "read #result[X]",
+    "after the branches merge"
+   ],
+   "why": "#result[X] is unusable if X ran in a conditional branch or another scope."
+  },
+  {
+   "d": 2,
+   "shape": "dmn",
+   "title": "DMN table cell",
+   "good": [
+    "var.age >= 18"
+   ],
+   "bad": [
+    "#var.age >= 18"
+   ],
+   "why": "Inside a DMN table there is no #: var.age, env.CRM.BaseUrl."
+  },
+  {
+   "d": 2,
+   "shape": "dmn",
+   "title": "FEEL range [18..65)",
+   "good": [
+    "includes 18,",
+    "excludes 65"
+   ],
+   "bad": [
+    "includes 18",
+    "and 65"
+   ],
+   "why": "Square bracket includes, round bracket excludes."
+  },
+  {
+   "d": 2,
+   "shape": "code",
+   "title": "Read field F of #var.Obj",
+   "good": [
+    "#var.Obj[\"F\"]",
+    "always works"
+   ],
+   "bad": [
+    "#var.Obj.F always works,",
+    "even with special chars"
+   ],
+   "why": "#var.Obj[\"F\"] always works. Dot access only for JObject/JToken/dynamic without special characters."
+  },
+  {
+   "d": 2,
+   "shape": "decision",
+   "title": "Check a completed HTTP Request",
+   "good": [
+    "#result[HTTP Request]",
+    ".StatusCode == 200"
+   ],
+   "bad": [
+    "#result[HTTP Request]",
+    ".StatusCode = 200"
+   ],
+   "why": "= is assignment in C#. A Decision needs a boolean (==)."
+  },
+  {
+   "d": 2,
+   "shape": "trigger",
+   "title": "Two Triggers in one Process",
+   "good": [
+    "both wired to the first shape;",
+    "branch on #trigger.name"
+   ],
+   "bad": [
+    "not allowed:",
+    "one Trigger per Process"
+   ],
+   "why": "A Process can have many Triggers, all wired to the same first shape."
+  },
+  {
+   "d": 2,
+   "shape": "note",
+   "title": "Handlebars {{ expr }} in a text field",
+   "good": [
+    "compiled at save,",
+    "evaluated at runtime"
+   ],
+   "bad": [
+    "evaluated once",
+    "at import"
+   ],
+   "why": "Handlebars are compiled when you save and evaluated at runtime."
+  },
+  {
+   "d": 3,
+   "shape": "state",
+   "title": "Shared State · value size",
+   "good": [
+    "≤ 100,000 chars of JSON"
+   ],
+   "bad": [
+    "≤ 10 MB binary"
+   ],
+   "why": "A Shared State value is at most 100,000 characters of JSON (on-prem configurable)."
+  },
+  {
+   "d": 3,
+   "shape": "state",
+   "title": "Shared State · find keys",
+   "good": [
+    "no list or pattern",
+    "match of keys"
+   ],
+   "bad": [
+    "ListKeys(\"order-*\")"
+   ],
+   "why": "Shared State has no list or pattern match of keys."
+  },
+  {
+   "d": 3,
+   "shape": "state",
+   "title": "Shared State · TTL",
+   "good": [
+    "1 minute … 30 days"
+   ],
+   "bad": [
+    "1 second … 1 year"
+   ],
+   "why": "Shared State TTL is between 1 minute and 30 days."
+  },
+  {
+   "d": 3,
+   "shape": "state",
+   "title": "Shared State across HA Agents",
+   "good": [
+    "shared database,",
+    "SQL Server recommended"
+   ],
+   "bad": [
+    "local SQLite",
+    "on each Agent"
+   ],
+   "why": "Sharing across HA Agents needs a shared database; SQL Server is recommended over SQLite."
+  },
+  {
+   "d": 3,
+   "shape": "trigger",
+   "title": "Service Bus · Max concurrent messages",
+   "good": [
+    "per Agent"
+   ],
+   "bad": [
+    "per Environment"
+   ],
+   "why": "The Service Bus limit is per Agent."
+  },
+  {
+   "d": 3,
+   "shape": "trigger",
+   "title": "'Run only one scheduled instance'",
+   "good": [
+    "manual runs ignore it"
+   ],
+   "bad": [
+    "also blocks",
+    "manual runs"
+   ],
+   "why": "Manual runs and other Triggers ignore this Schedule Trigger setting."
+  },
+  {
+   "d": 3,
+   "shape": "call",
+   "title": "Subprocess to call on unhandled error",
+   "good": [
+    "runs after the failure;",
+    "pass #var.error to it"
+   ],
+   "bad": [
+    "resumes the",
+    "failed Process"
+   ],
+   "why": "It runs after the Process has failed and cannot resume it."
+  },
+  {
+   "d": 3,
+   "shape": "trigger",
+   "title": "'Disable caller cancellation' is off",
+   "good": [
+    "a cancelled HTTP request",
+    "stops the Process"
+   ],
+   "bad": [
+    "the Process ignores",
+    "caller cancellation"
+   ],
+   "why": "Without that setting, a cancelled HTTP request or Trigger stops the Process."
+  },
+  {
+   "d": 3,
+   "shape": "note",
+   "title": "Deploying a Process to an Environment",
+   "good": [
+    "every #env it uses",
+    "needs a value there"
+   ],
+   "bad": [
+    "missing #env values",
+    "default to empty"
+   ],
+   "why": "Every Environment Variable the Process uses must have a value in the target Environment."
+  },
+  {
+   "d": 3,
+   "shape": "note",
+   "title": "A Process Variable value is stored per…",
+   "good": [
+    "Process + Agent Group"
+   ],
+   "bad": [
+    "Tenant"
+   ],
+   "why": "Process Variable values are stored per Process and Agent Group."
+  },
+  {
+   "d": 3,
+   "shape": "scope",
+   "title": "Scope + Catch inside the loop body",
+   "good": [
+    "error: loop continues",
+    "with the next item"
+   ],
+   "bad": [
+    "error: the whole",
+    "loop stops"
+   ],
+   "why": "Inside the loop body it continues; around the loop it stops iteration."
+  },
+  {
+   "d": 3,
+   "shape": "call",
+   "title": "High-volume solution",
+   "good": [
+    "avoid Remote Subprocesses"
+   ],
+   "bad": [
+    "use many Remote",
+    "Subprocesses"
+   ],
+   "why": "Best Practices: no Remote Subprocesses in high-volume solutions."
+  },
+  {
+   "d": 3,
+   "shape": "note",
+   "title": "Logging in production",
+   "good": [
+    "skip logging on shapes",
+    "with secrets or PII"
+   ],
+   "bad": [
+    "log full payloads,",
+    "secrets included"
+   ],
+   "why": "Turn logging off on shapes that touch secrets or PII. Only errors in production."
+  },
+  {
+   "d": 3,
+   "shape": "note",
+   "title": "Promoted Values are for…",
+   "good": [
+    "identifiers (order id)"
+   ],
+   "bad": [
+    "whole payloads"
+   ],
+   "why": "Promote identifiers, not payloads."
+  },
+  {
+   "d": 3,
+   "shape": "note",
+   "title": "Legacy Agents",
+   "good": [
+    "discontinued in Frends 6.4"
+   ],
+   "bad": [
+    "supported",
+    "indefinitely"
+   ],
+   "why": "Legacy Agents are discontinued in Frends 6.4."
+  },
+  {
+   "d": 3,
+   "shape": "note",
+   "title": "Publishing an API",
+   "good": [
+    "deploy it together with",
+    "its linked Processes"
+   ],
+   "bad": [
+    "deploy the API alone,",
+    "Processes later"
+   ],
+   "why": "Deploy an API together with its linked Processes."
+  },
+  {
+   "d": 3,
+   "shape": "note",
+   "title": "Config of a reusable public template",
+   "good": [
+    "#var Process Variables",
+    "with defaults"
+   ],
+   "bad": [
+    "tenant-specific",
+    "#env references"
+   ],
+   "why": "Public templates keep config in #var Process Variables so they import anywhere."
+  },
+  {
+   "d": 3,
+   "shape": "note",
+   "title": "Long-running Process shapes",
+   "good": [
+    "Checkpoint, Scheduled",
+    "Resume, Signal Resume"
+   ],
+   "bad": [
+    "File, AMQP,",
+    "RabbitMQ"
+   ],
+   "why": "Those three are Long-running shapes. File, AMQP and RabbitMQ are Triggers."
+  },
+  {
+   "d": 3,
+   "shape": "note",
+   "title": "#env.Group[\"Name\"]",
+   "good": [
+    "works, but hidden from the",
+    "Env Variable usage view"
+   ],
+   "bad": [
+    "compile error"
+   ],
+   "why": "Bracket access works but hides the usage from the Environment Variable view."
+  }
+ ],
+ "processes": [
+  {
+   "name": "AI-Generated Patient Summary",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Get appointment data"
+    },
+    {
+     "type": "task",
+     "name": "Get patient history"
+    },
+    {
+     "type": "code",
+     "name": "Anonymize data"
+    },
+    {
+     "type": "task",
+     "name": "Ask AI is lab test needed"
+    },
+    {
+     "type": "code",
+     "name": "Assign lab_results"
+    },
+    {
+     "type": "decision",
+     "name": "Is laboratory results needed?"
+    },
+    {
+     "type": "task",
+     "name": "Get patient laboratory results"
+    },
+    {
+     "type": "code",
+     "name": "Update lab_results"
+    },
+    {
+     "type": "task",
+     "name": "Summarize with AI"
+    },
+    {
+     "type": "task",
+     "name": "Update appoitment data with AI sum"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "HubSpot to JSON - Companies",
+   "shapes": [
+    {
+     "type": "code",
+     "name": "Assign companies"
+    },
+    {
+     "type": "code",
+     "name": "Assign pageUrl"
+    },
+    {
+     "type": "scope",
+     "name": "Process result pages"
+    },
+    {
+     "type": "task",
+     "name": "Write into JSON file"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "HubSpot to JSON - Products",
+   "shapes": [
+    {
+     "type": "code",
+     "name": "Assign products"
+    },
+    {
+     "type": "code",
+     "name": "Assign pageUrl"
+    },
+    {
+     "type": "scope",
+     "name": "Process result pages"
+    },
+    {
+     "type": "task",
+     "name": "Write into JSON file"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "Generic JSON Order File to Salesforce",
+   "shapes": [
+    {
+     "type": "decision",
+     "name": "Server address empty?"
+    },
+    {
+     "type": "task",
+     "name": "Read file from local fileshare"
+    },
+    {
+     "type": "decision",
+     "name": "Local file read successful?"
+    }
+   ]
+  },
+  {
+   "name": "JSON to Salesforce - Customers",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read JSON file from local fileshar"
+    },
+    {
+     "type": "task",
+     "name": "Convert file content to JToken"
+    },
+    {
+     "type": "decision",
+     "name": "File read and content converted su"
+    }
+   ]
+  },
+  {
+   "name": "JSON to Zoho CRM - Products",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read JSON file"
+    },
+    {
+     "type": "decision",
+     "name": "File found and read successfully?"
+    },
+    {
+     "type": "task",
+     "name": "Convert to JToken"
+    },
+    {
+     "type": "decision",
+     "name": "Conversion successful?"
+    },
+    {
+     "type": "task",
+     "name": "Generate an access token using the"
+    },
+    {
+     "type": "decision",
+     "name": "Access token created successfully?"
+    }
+   ]
+  },
+  {
+   "name": "Zoho CRM to JSON - Contacts",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Get the Zoho CRM access token with"
+    },
+    {
+     "type": "decision",
+     "name": "Token retrieved?"
+    },
+    {
+     "type": "code",
+     "name": "Assign contacts"
+    },
+    {
+     "type": "code",
+     "name": "Assign pagesRemaining"
+    },
+    {
+     "type": "code",
+     "name": "Assign pageNumber"
+    },
+    {
+     "type": "scope",
+     "name": "While new pages remain"
+    },
+    {
+     "type": "task",
+     "name": "Write a local JSON file with conta"
+    },
+    {
+     "type": "end",
+     "name": "Success, end the process"
+    }
+   ]
+  },
+  {
+   "name": "CSV file from SFTP server to Microsoft SQL database update",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read CSV file"
+    },
+    {
+     "type": "decision",
+     "name": "File read successful?"
+    },
+    {
+     "type": "task",
+     "name": "Convert CSV to JSON"
+    },
+    {
+     "type": "code",
+     "name": "Create UPDATE statement"
+    },
+    {
+     "type": "task",
+     "name": "Execute batch UPDATE"
+    },
+    {
+     "type": "decision",
+     "name": "Database update successful?"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "HTTP data paging from Microsoft SQL database",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Validate table, columns and primar"
+    },
+    {
+     "type": "decision",
+     "name": "Validation passed?"
+    },
+    {
+     "type": "task",
+     "name": "Execute select query"
+    },
+    {
+     "type": "decision",
+     "name": "Query successful?"
+    }
+   ]
+  },
+  {
+   "name": "JSON file from SFTP server to Microsoft SQL database UPDATE",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read JSON file from SFTP server"
+    },
+    {
+     "type": "decision",
+     "name": "File read successful?"
+    },
+    {
+     "type": "task",
+     "name": "Parse JSON file contents"
+    },
+    {
+     "type": "code",
+     "name": "Create update statement"
+    },
+    {
+     "type": "task",
+     "name": "Execute batch UPDATE"
+    },
+    {
+     "type": "decision",
+     "name": "Database update successful?"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "Microsoft SQL SELECT to CSV with SFTP upload",
+   "shapes": [
+    {
+     "type": "code",
+     "name": "Create SELECT statement"
+    },
+    {
+     "type": "task",
+     "name": "SELECT data from database"
+    },
+    {
+     "type": "decision",
+     "name": "Database query successful?"
+    }
+   ]
+  },
+  {
+   "name": "Microsoft SQL SELECT to JSON with SFTP Upload",
+   "shapes": [
+    {
+     "type": "code",
+     "name": "Create Select Statement"
+    },
+    {
+     "type": "task",
+     "name": "SELECT data from database"
+    },
+    {
+     "type": "decision",
+     "name": "Database query successful?"
+    }
+   ]
+  },
+  {
+   "name": "MicrosoftSQL to Oracle -  Batch load",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Fetch data from MicrosoftSQL"
+    },
+    {
+     "type": "decision",
+     "name": "Data fetched successfully?"
+    },
+    {
+     "type": "code",
+     "name": "Create insert statements for Oracl"
+    },
+    {
+     "type": "code",
+     "name": "Initialize error variable"
+    },
+    {
+     "type": "scope",
+     "name": "Insert data into Oracle in chunks"
+    },
+    {
+     "type": "end",
+     "name": "Process complete, return and print"
+    }
+   ]
+  },
+  {
+   "name": "MicrosoftSQL to Oracle -  Changes synchronization",
+   "shapes": [
+    {
+     "type": "decision",
+     "name": "Previous sync time present?"
+    },
+    {
+     "type": "code",
+     "name": "Assign default value for previous "
+    },
+    {
+     "type": "task",
+     "name": "Get new or updated rows from Micro"
+    },
+    {
+     "type": "decision",
+     "name": "Rows gotten successfully?"
+    }
+   ]
+  },
+  {
+   "name": "MySQL SELECT to CSV file with SFTP upload",
+   "shapes": [
+    {
+     "type": "code",
+     "name": "Create SELECT query"
+    },
+    {
+     "type": "task",
+     "name": "SELECT data from database"
+    },
+    {
+     "type": "decision",
+     "name": "Database select successful?"
+    }
+   ]
+  },
+  {
+   "name": "MySQL SELECT to JSON file with SFTP upload",
+   "shapes": [
+    {
+     "type": "code",
+     "name": "Create SELECT statement"
+    },
+    {
+     "type": "task",
+     "name": "SELECT data from Database"
+    },
+    {
+     "type": "decision",
+     "name": "Database select successful?"
+    },
+    {
+     "type": "task",
+     "name": "Write JSON file to SFTP server"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "CSV file from SFTP server to Oracle DB INSERT",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read CSV input file from SFTP serv"
+    },
+    {
+     "type": "decision",
+     "name": "File read successful?"
+    },
+    {
+     "type": "task",
+     "name": "Convert the CSV data to JSON"
+    },
+    {
+     "type": "code",
+     "name": "Initialise success count"
+    },
+    {
+     "type": "scope",
+     "name": "For each row in file"
+    },
+    {
+     "type": "code",
+     "name": "Create output message"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "CSV file from SFTP server to Oracle DB UPDATE",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read CSV input file from SFTP serv"
+    },
+    {
+     "type": "decision",
+     "name": "File read successful?"
+    },
+    {
+     "type": "task",
+     "name": "Convert the CSV data to JSON"
+    },
+    {
+     "type": "code",
+     "name": "Initialise success count"
+    },
+    {
+     "type": "scope",
+     "name": "For each row in file"
+    },
+    {
+     "type": "code",
+     "name": "Create output message"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "JSON file from SFTP server to Oracle DB INSERT",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read JSON input file from SFTP ser"
+    },
+    {
+     "type": "decision",
+     "name": "File read successful?"
+    },
+    {
+     "type": "task",
+     "name": "Parse JSON"
+    },
+    {
+     "type": "code",
+     "name": "Initialise success count"
+    },
+    {
+     "type": "code",
+     "name": "Initialise failure count"
+    },
+    {
+     "type": "scope",
+     "name": "For Each row in file"
+    },
+    {
+     "type": "code",
+     "name": "Create output message"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "JSON file from SFTP server to Oracle DB UPDATE",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read JSON input file from SFTP ser"
+    },
+    {
+     "type": "decision",
+     "name": "File read successful?"
+    },
+    {
+     "type": "task",
+     "name": "Parse JSON"
+    },
+    {
+     "type": "code",
+     "name": "Initialise success count"
+    },
+    {
+     "type": "code",
+     "name": "Initialise failure count"
+    },
+    {
+     "type": "scope",
+     "name": "For Each row in file"
+    },
+    {
+     "type": "code",
+     "name": "Create output message"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "Oracle Database SELECT to CSV with SFTP upload",
+   "shapes": [
+    {
+     "type": "code",
+     "name": "Create SELECT Statement"
+    },
+    {
+     "type": "task",
+     "name": "Execute SELECT statement"
+    },
+    {
+     "type": "decision",
+     "name": "Database select successful?"
+    }
+   ]
+  },
+  {
+   "name": "Oracle Database SELECT to JSON with SFTP upload",
+   "shapes": [
+    {
+     "type": "code",
+     "name": "Create SELECT Statement"
+    },
+    {
+     "type": "task",
+     "name": "Execute SELECT statement"
+    },
+    {
+     "type": "decision",
+     "name": "Database select successful?"
+    },
+    {
+     "type": "task",
+     "name": "Write JSON file to SFTP server"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "Adobe Commerce / Magento Order to Salesforce",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Obtain authorisation token from Ma"
+    },
+    {
+     "type": "decision",
+     "name": "Token obtained?"
+    },
+    {
+     "type": "task",
+     "name": "Get sales orders from Magento"
+    },
+    {
+     "type": "decision",
+     "name": "Sales orders received?"
+    },
+    {
+     "type": "code",
+     "name": "Initialize exceptions"
+    },
+    {
+     "type": "scope",
+     "name": "For each sales order"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "Adobe Commerce / Magento product and price to Salesforce",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Obtain authorisation token from Ma"
+    },
+    {
+     "type": "decision",
+     "name": "Token obtained?"
+    },
+    {
+     "type": "task",
+     "name": "Get sales products and prices from"
+    },
+    {
+     "type": "decision",
+     "name": "Sales Products and Prices received"
+    },
+    {
+     "type": "code",
+     "name": "Initialize exceptions"
+    },
+    {
+     "type": "scope",
+     "name": "For each product"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "Magento to Dynamics365 - Customers",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Obtain authorisation token from Ma"
+    },
+    {
+     "type": "decision",
+     "name": "Token received?"
+    },
+    {
+     "type": "task",
+     "name": "Get customers from Magento"
+    },
+    {
+     "type": "decision",
+     "name": "Get from Magento successful?"
+    }
+   ]
+  },
+  {
+   "name": "Magento to Dynamics365 - Orders",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Obtain authorisation token from Ma"
+    },
+    {
+     "type": "decision",
+     "name": "Token received?"
+    },
+    {
+     "type": "task",
+     "name": "Get orders from Magento"
+    },
+    {
+     "type": "decision",
+     "name": "Orders received?"
+    }
+   ]
+  },
+  {
+   "name": "Magento to Dynamics365 - Products & Prices",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Obtain authorisation token from Ma"
+    },
+    {
+     "type": "decision",
+     "name": "Token received?"
+    },
+    {
+     "type": "task",
+     "name": "Get product and price information "
+    },
+    {
+     "type": "decision",
+     "name": "Products and prices received?"
+    }
+   ]
+  },
+  {
+   "name": "Adobe Commerce / Magento to Zoho CRM - Orders",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Get access token from Magento"
+    },
+    {
+     "type": "decision",
+     "name": "Get Magento access token successfu"
+    },
+    {
+     "type": "task",
+     "name": "Get orders from Magento"
+    },
+    {
+     "type": "decision",
+     "name": "Get orders successful?"
+    },
+    {
+     "type": "code",
+     "name": "Assign errors"
+    },
+    {
+     "type": "code",
+     "name": "Assign inserted"
+    },
+    {
+     "type": "task",
+     "name": "Refresh Zoho access token"
+    },
+    {
+     "type": "decision",
+     "name": "Access token obtained successfully"
+    }
+   ]
+  },
+  {
+   "name": "Synchronize customers from Adobe Commerce/Magento to Salesfo",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Obtain authorisation token from Ma"
+    },
+    {
+     "type": "decision",
+     "name": "Token received?"
+    },
+    {
+     "type": "task",
+     "name": "Get customers from Magento"
+    },
+    {
+     "type": "decision",
+     "name": "Get from Magento successful?"
+    }
+   ]
+  },
+  {
+   "name": "Shopify to Dynamics 365 - Customers",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Get customers from Shopify"
+    },
+    {
+     "type": "decision",
+     "name": "Get customers successful?"
+    },
+    {
+     "type": "code",
+     "name": "Assign errors"
+    },
+    {
+     "type": "code",
+     "name": "Assign inserted"
+    },
+    {
+     "type": "code",
+     "name": "Assign updated"
+    },
+    {
+     "type": "scope",
+     "name": "For each customer"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "Shopify to HubSpot - Customers",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Get customers from Shopify"
+    },
+    {
+     "type": "decision",
+     "name": "Customers retrieved?"
+    },
+    {
+     "type": "code",
+     "name": "Initialize exceptions"
+    },
+    {
+     "type": "code",
+     "name": "Initialize updates"
+    },
+    {
+     "type": "code",
+     "name": "Initialize insertions"
+    },
+    {
+     "type": "scope",
+     "name": "For each customer"
+    },
+    {
+     "type": "end",
+     "name": "Return a message with counters and"
+    }
+   ]
+  },
+  {
+   "name": "Shopify to HubSpot - Orders",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Get sales orders from Shopify"
+    },
+    {
+     "type": "decision",
+     "name": "Orders retrieved?"
+    },
+    {
+     "type": "code",
+     "name": "Initialize exceptions"
+    },
+    {
+     "type": "scope",
+     "name": "For each order"
+    },
+    {
+     "type": "end",
+     "name": "Return a message with potential ex"
+    }
+   ]
+  },
+  {
+   "name": "Shopify to HubSpot - Products",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Get active products from Shopify"
+    },
+    {
+     "type": "decision",
+     "name": "Products retrieved?"
+    },
+    {
+     "type": "code",
+     "name": "Initialize exceptions"
+    },
+    {
+     "type": "code",
+     "name": "Initialize updates"
+    },
+    {
+     "type": "code",
+     "name": "Initialize inserts"
+    },
+    {
+     "type": "scope",
+     "name": "For each product"
+    },
+    {
+     "type": "end",
+     "name": "Return a message with counters and"
+    }
+   ]
+  },
+  {
+   "name": "Shopify to Salesforce - Customers",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Get customers from Shopify"
+    },
+    {
+     "type": "decision",
+     "name": "Customer data retrieved?"
+    },
+    {
+     "type": "code",
+     "name": "Initialize exceptions"
+    },
+    {
+     "type": "scope",
+     "name": "For each customer"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "Shopify to Salesforce - Orders",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Get orders from Shopify"
+    },
+    {
+     "type": "decision",
+     "name": "Orders retrieved?"
+    },
+    {
+     "type": "code",
+     "name": "Initialize exceptions"
+    },
+    {
+     "type": "scope",
+     "name": "For each order"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "Order EDI D96A to SAP ",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read EDI file from SFTP server"
+    },
+    {
+     "type": "task",
+     "name": "Convert EDI to JSON"
+    },
+    {
+     "type": "task",
+     "name": "Read EDI message"
+    },
+    {
+     "type": "code",
+     "name": "Assign sapOrderLinesList"
+    },
+    {
+     "type": "scope",
+     "name": "For each EDI order line"
+    },
+    {
+     "type": "code",
+     "name": "Assign sapOrderLines"
+    },
+    {
+     "type": "code",
+     "name": "Create SAP payload"
+    },
+    {
+     "type": "task",
+     "name": "Create new order in SAP"
+    },
+    {
+     "type": "decision",
+     "name": "Order created successfully?"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "Workday simulated payload to Azure Entra ID user - processin",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Get Azure Entra token"
+    },
+    {
+     "type": "code",
+     "name": "ErrorMessage"
+    },
+    {
+     "type": "code",
+     "name": "IsUserOperationSuccess"
+    },
+    {
+     "type": "code",
+     "name": "Assign EmailAddress"
+    },
+    {
+     "type": "decision",
+     "name": "Exclusive Decision"
+    },
+    {
+     "type": "code",
+     "name": "Create User payload"
+    },
+    {
+     "type": "task",
+     "name": "Create a new user"
+    },
+    {
+     "type": "code",
+     "name": "Checks if the user creation was su"
+    },
+    {
+     "type": "decision",
+     "name": "Is the user operation successful?"
+    },
+    {
+     "type": "end",
+     "name": "200 - Employee data processed succ"
+    }
+   ]
+  },
+  {
+   "name": "CSV files to Snowflake table",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Find CSV files in a local folder"
+    },
+    {
+     "type": "decision",
+     "name": "Files found?"
+    },
+    {
+     "type": "code",
+     "name": "Initialize exceptions"
+    },
+    {
+     "type": "code",
+     "name": "Initialize uploads"
+    },
+    {
+     "type": "scope",
+     "name": "For each file"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "JSON file to MongoDB - Insert data",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read file from local fileshare"
+    },
+    {
+     "type": "decision",
+     "name": "Read file successful?"
+    },
+    {
+     "type": "task",
+     "name": "Parse JSON"
+    },
+    {
+     "type": "code",
+     "name": "Assign inserted count"
+    },
+    {
+     "type": "scope",
+     "name": "For each data row"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "JSON to HubSpot - Companies",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read file from local fileshare"
+    },
+    {
+     "type": "decision",
+     "name": "Read file successful?"
+    },
+    {
+     "type": "task",
+     "name": "Convert to JToken"
+    },
+    {
+     "type": "code",
+     "name": "Assign errors"
+    },
+    {
+     "type": "code",
+     "name": "Assign inserted"
+    },
+    {
+     "type": "code",
+     "name": "Assign updated"
+    },
+    {
+     "type": "scope",
+     "name": "For each company"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "JSON to HubSpot - Products",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read file from local fileshare"
+    },
+    {
+     "type": "decision",
+     "name": "Read file successful?"
+    },
+    {
+     "type": "task",
+     "name": "Convert to JToken"
+    },
+    {
+     "type": "code",
+     "name": "Assign errors"
+    },
+    {
+     "type": "code",
+     "name": "Assign inserted"
+    },
+    {
+     "type": "code",
+     "name": "Assign updated"
+    },
+    {
+     "type": "scope",
+     "name": "For each product"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "JSON to Shopify - Products",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read the JSON file in the local fo"
+    },
+    {
+     "type": "task",
+     "name": "Transform the file data into JToke"
+    },
+    {
+     "type": "code",
+     "name": "Initialize exceptions"
+    },
+    {
+     "type": "code",
+     "name": "Initialize updates"
+    },
+    {
+     "type": "code",
+     "name": "Initialize imports"
+    },
+    {
+     "type": "scope",
+     "name": "For each product"
+    },
+    {
+     "type": "end",
+     "name": "Return a message with counters and"
+    }
+   ]
+  },
+  {
+   "name": "JSON to XML - Transform and convert data",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read JSON file"
+    },
+    {
+     "type": "decision",
+     "name": "Read file successful?"
+    },
+    {
+     "type": "task",
+     "name": "Convert to XML"
+    },
+    {
+     "type": "decision",
+     "name": "XSLT script present?"
+    },
+    {
+     "type": "task",
+     "name": "XSLT transform"
+    },
+    {
+     "type": "code",
+     "name": "Assign content with transform"
+    },
+    {
+     "type": "task",
+     "name": "Write into XML file"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "JSON to Zoho CRM - Customers",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read the local JSON file"
+    },
+    {
+     "type": "decision",
+     "name": "File found and read?"
+    },
+    {
+     "type": "task",
+     "name": "Convert the file content to JToken"
+    },
+    {
+     "type": "decision",
+     "name": "Transform successful?"
+    },
+    {
+     "type": "task",
+     "name": "Get a Zoho CRM access token with t"
+    },
+    {
+     "type": "decision",
+     "name": "Access token retrieved?"
+    },
+    {
+     "type": "code",
+     "name": "Initialize exceptions"
+    },
+    {
+     "type": "scope",
+     "name": "For each customer"
+    },
+    {
+     "type": "end",
+     "name": "Success, display a message with po"
+    }
+   ]
+  },
+  {
+   "name": "Local Excel to Microsoft SQL",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Find Excel files in a folder"
+    },
+    {
+     "type": "decision",
+     "name": "Files found?"
+    },
+    {
+     "type": "code",
+     "name": "Initialize exceptions"
+    },
+    {
+     "type": "code",
+     "name": "Initialize uploads"
+    },
+    {
+     "type": "scope",
+     "name": "For each file"
+    },
+    {
+     "type": "end",
+     "name": "Return a message with upload count"
+    }
+   ]
+  },
+  {
+   "name": "Local folder content summary with ChatGPT to Microsoft SQL t",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Find files in a local folder"
+    },
+    {
+     "type": "decision",
+     "name": "Files found?"
+    },
+    {
+     "type": "code",
+     "name": "Initialize exceptions"
+    },
+    {
+     "type": "code",
+     "name": "Initialize uploads"
+    },
+    {
+     "type": "scope",
+     "name": "For each file in folder"
+    },
+    {
+     "type": "end",
+     "name": "Return a meaningful message with e"
+    }
+   ]
+  },
+  {
+   "name": "XML to XML - Transform using XSLT",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Read XML file"
+    },
+    {
+     "type": "decision",
+     "name": "Read file successful?"
+    },
+    {
+     "type": "task",
+     "name": "XSLT Transform"
+    },
+    {
+     "type": "task",
+     "name": "Write XML file"
+    },
+    {
+     "type": "end",
+     "name": "Return"
+    }
+   ]
+  },
+  {
+   "name": "HTTP to ServiceNow - Create incident",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Convert request body to JToken"
+    },
+    {
+     "type": "decision",
+     "name": "Conversion successful?"
+    },
+    {
+     "type": "task",
+     "name": "Create incident into ServiceNow"
+    },
+    {
+     "type": "decision",
+     "name": "Success?"
+    },
+    {
+     "type": "end",
+     "name": "Process complete, return 200 and t"
+    }
+   ]
+  },
+  {
+   "name": "HTTP to ServiceNow - Create service request",
+   "shapes": [
+    {
+     "type": "task",
+     "name": "Convert request body to JToken"
+    },
+    {
+     "type": "decision",
+     "name": "Conversion successful?"
+    },
+    {
+     "type": "task",
+     "name": "Create service request into Servic"
+    },
+    {
+     "type": "decision",
+     "name": "Success?"
+    }
+   ]
+  }
+ ]
 }
