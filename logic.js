@@ -183,7 +183,7 @@ export function update(state, dt, config) {
   let v = c.game.cruise;
   if (cur) {
     const q = c.questions[cur.q];
-    if (cur.deadline === null && state.time >= g.holdUntil) { cur.readT = readTime(c, q, cur); cur.deadline = state.time + cur.readT; }
+    if (cur.deadline === null && state.time >= g.holdUntil && !state.merges.some(m => m.b > g.pz && m.a < cur.z)) { /* both tracks fully split from kart to gate */ cur.readT = readTime(c, q, cur); cur.deadline = state.time + cur.readT; }
     if (cur.deadline !== null && spaceP && g.lane !== 0) cur.deadline = Math.min(cur.deadline, state.time + 0.5);
     const left = cur.deadline !== null ? cur.deadline - state.time : (g.holdUntil - state.time) + readTime(c, q, cur);
     const dist = cur.z - c.road.hitDist - g.pz;

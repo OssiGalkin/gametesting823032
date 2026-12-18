@@ -26,7 +26,7 @@
   "curveL": 1400,
   "mergeRamp": 420,
   "decoGap": 520,
-  "gapAfterSplit": 900,
+  "gapAfterSplit": 1600,
   "gatesMin": 3,
   "gatesMax": 5,
   "loopChance": 0.45,
