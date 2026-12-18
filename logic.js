@@ -10,7 +10,7 @@ const TYPE_LABEL = {
 export function migrate(state) {
   if (!state.game || state.game.v !== V) {
     for (const key of ['quiz', 'balls', 'particles', 'deer', 'herd', 'wolves', 'fortT', 'fortGone', 'entities', 'player']) delete state[key];
-    state.game = { v: V, screen: 'title', pz: 0, x: 0, lane: 0, best: 0 };
+    state.game = { v: V, screen: 'title', pz: 0, x: 0, lane: 0, best: (state.game && state.game.best) || 0 };
     state.items = []; state.merges = []; state.parts = [];
   }
   state.items ??= []; state.merges ??= []; state.parts ??= [];
@@ -165,17 +165,22 @@ export function update(state, dt, config) {
     return;
   }
   if (escP) { g.paused = true; return; }
-  if (rP) { startGame(state, c); return; }
+  if (rP) { if (g.rT > 0) { startGame(state, c); return; } g.rT = 2; }
+  if (g.rT > 0) g.rT -= dt;
   if (g.pickT > 0) g.pickT -= dt;
 
   // steering: arrow keys / A-D, or click/tap the left or right half of the screen
-  if (k(state, 'a', 'A', 'ArrowLeft')) g.lane = -1;
-  if (k(state, 'd', 'D', 'ArrowRight')) g.lane = 1;
-  if (click && ptr) g.lane = ptr.x < state.view.width / 2 ? -1 : 1;
+  const shown = currentGate(state), asking = shown && shown.deadline !== null && !shown.go;  // only while a question is shown
+  if (asking) {
+    if (k(state, 'a', 'A', 'ArrowLeft')) g.lane = -1;
+    if (k(state, 'd', 'D', 'ArrowRight')) g.lane = 1;
+    if (click && ptr) g.lane = ptr.x < state.view.width / 2 ? -1 : 1;
+  }
 
   // reload or long frame gap (tab hidden, page reloaded): give the current question its full reading time again
-  const now = Date.now();
-  if (g.wall && now - g.wall > 1500) { const q0 = currentGate(state); if (q0 && q0.deadline !== null) q0.deadline = state.time + q0.readT; }
+  const now = Date.now(), booted = !state.input._seen;  // main.js recreates state.input on every page load
+  state.input._seen = true;
+  if (booted || (g.wall && now - g.wall > 1500)) { const q0 = currentGate(state); if (q0 && q0.deadline !== null) q0.deadline = state.time + q0.readT; }
   g.wall = now;
 
   // speed: cruise between questions, but always leave the full reading time before a gate
@@ -183,14 +188,15 @@ export function update(state, dt, config) {
   let v = c.game.cruise;
   if (cur) {
     const q = c.questions[cur.q];
-    if (cur.deadline === null && state.time >= g.holdUntil && !state.merges.some(m => m.b > g.pz && m.a < cur.z)) { /* both tracks fully split from kart to gate */ cur.readT = readTime(c, q, cur); cur.deadline = state.time + cur.readT; }
-    if (cur.deadline !== null && spaceP) { if (g.lane !== 0) cur.deadline = Math.min(cur.deadline, state.time + 0.5); else g.pickT = 1.2; }
+    if (cur.deadline === null && state.time >= g.holdUntil && !state.merges.some(m => m.b > g.pz && m.a < cur.z)) { /* both tracks fully split from kart to gate */ cur.readT = readTime(c, q, cur); cur.deadline = state.time + cur.readT; g.lane = 0; }
+    if (cur.deadline !== null && spaceP && !cur.go) { if (g.lane !== 0) { cur.go = true; cur.deadline = state.time; } else g.pickT = 1.2; }
     const dist = cur.z - c.road.hitDist - g.pz;
     if (cur.deadline === null && state.time >= g.holdUntil) v = c.game.transit;  // hurry through a junction until the tracks split
     else {
       const left = cur.deadline !== null ? cur.deadline - state.time : (g.holdUntil - state.time) + readTime(c, q, cur);
       v = left <= 0 ? c.game.cruise : Math.min(c.game.cruise, Math.max(0, dist) / Math.max(0.05, left));
     }
+    if (cur.go) v = c.game.transit;
     v = Math.min(v, Math.max(0, dist) / 0.25 + 20);  // never overshoot the gate before its question was shown
   }
   g.speed = v;
@@ -441,8 +447,8 @@ export function render(ctx, state, config) {
     ctx.fillText(`← / → or click a side to pick the track with the correct answer · Space: go now · Esc: pause · R: restart${g.best ? `   ·   Best: ${g.best}` : ''}`, cx, 330);
   } else {
     // HUD
-    ctx.textAlign = 'left'; ctx.fillStyle = '#f2f2f2'; ctx.font = 'bold 22px sans-serif'; ctx.fillText(`Points ${g.score}`, 16, 26);
-    for (let i = 0; i < c.game.lives; i++) { ctx.fillStyle = i < g.strikes ? pal.bad : 'rgba(255,255,255,.22)'; ctx.font = 'bold 22px sans-serif'; ctx.fillText('✖', 140 + i * 26, 26); }
+    ctx.textAlign = 'left'; ctx.fillStyle = '#f2f2f2'; ctx.font = 'bold 22px sans-serif'; ctx.fillText(`Points ${g.score}/40`, 16, 26);
+    for (let i = 0; i < c.game.lives; i++) { ctx.fillStyle = i < g.strikes ? pal.bad : 'rgba(255,255,255,.22)'; ctx.font = 'bold 22px sans-serif'; ctx.fillText('✖', 175 + i * 26, 26); }
     ctx.textAlign = 'right'; ctx.fillStyle = '#c9ced6'; ctx.font = '15px sans-serif';
     ctx.font = 'bold 18px sans-serif'; ctx.fillText(`Question ${Math.min(c.exam.total, g.answered + 1)}/${c.exam.total}`, W - 16, 26);
     if (g.bannerT > 0) {
@@ -458,7 +464,7 @@ export function render(ctx, state, config) {
       const tl = wrap(ctx, q.title, Math.min(560, W - 40));
       const th = 30 + tl.length * 24;
       ctx.fillStyle = pal.card; ctx.beginPath(); ctx.roundRect(cx - 300, 78, 600, th, 10); ctx.fill();
-      ctx.fillStyle = pal.accent; ctx.font = 'bold 12px sans-serif'; ctx.fillText((TYPE_LABEL[q.shape] || 'Task').toUpperCase(), cx, 92);
+      ctx.fillStyle = pal.accent; ctx.font = 'bold 12px sans-serif'; ctx.fillText(`${(TYPE_LABEL[q.shape] || 'Task').toUpperCase()}  ·  ${['', 'EASY', 'MEDIUM', 'HARD'][q.d]} · ${q.d} POINT${q.d > 1 ? 'S' : ''}`, cx, 92);
       ctx.fillStyle = '#fff'; ctx.font = 'bold 21px sans-serif'; tl.forEach((l, i) => ctx.fillText(l, cx, 112 + i * 24));
       ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(cx - 280, 78 + th - 8, 560, 4);
       ctx.fillStyle = frac < 0.3 ? '#ffb74d' : pal.accent; ctx.fillRect(cx - 280, 78 + th - 8, 560 * frac, 4);
@@ -481,8 +487,10 @@ export function render(ctx, state, config) {
       const hy = 78 + 30 + wrap(ctx, c.questions[next.q].title, Math.min(560, W - 40)).length * 24 + 18;
       ctx.textAlign = 'center'; ctx.fillStyle = pal.card; ctx.beginPath(); ctx.roundRect(cx - 250, hy - 14, 500, 28, 8); ctx.fill();
       if (g.lane === 0) { ctx.fillStyle = g.pickT > 0 && Math.sin(state.time * 20) > 0 ? '#ffffff' : '#ffeb3b'; ctx.font = 'bold 16px sans-serif'; ctx.fillText(g.pickT > 0 ? 'Choose a track first: ← / → or click a side' : 'New question: choose a track (← / → or click a side)', cx, hy); }
-      else { ctx.fillStyle = '#c9ced6'; ctx.font = '15px sans-serif'; ctx.fillText('Space: go now', cx, hy); }
+      else if (next.go) { ctx.fillStyle = '#9be7b0'; ctx.font = 'bold 16px sans-serif'; ctx.fillText('GO!', cx, hy); }
+      else { ctx.fillStyle = '#c9ced6'; ctx.font = '15px sans-serif'; ctx.fillText('Selected (change anytime) · Space: go now', cx, hy); }
     }
+    if (g.rT > 0 && g.screen === 'play') { ctx.textAlign = 'center'; ctx.fillStyle = '#ffeb3b'; ctx.font = 'bold 18px sans-serif'; ctx.fillText('Press R again to restart the run', cx, 440); }
     // feedback (only while the kart holds between questions)
     if (g.fbT > 0 && g.fb && g.screen === 'play') {
       ctx.globalAlpha = Math.min(1, g.fbT * 2);
