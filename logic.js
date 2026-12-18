@@ -500,8 +500,9 @@ export function render(ctx, state, config) {
       ctx.fillStyle = '#fff'; ctx.font = 'bold 26px sans-serif'; ctx.fillText(`Points ${g.score} / ${r.maxPts}  (${r.pct}%, pass ≥${c.exam.passPct}%)`, cx, 98);
       ctx.font = '16px sans-serif'; ctx.fillStyle = '#c9ced6';
       ctx.fillText(`Correct ${g.correct} of ${g.answered} answered · best ${g.best}`, cx, 128);
-      ctx.fillText(Object.entries(g.topics).map(([t, [a, b]]) => `${t} ${a}/${b}`).join('  ·  '), cx, 154);
-      ctx.textAlign = 'left'; let y = 192;
+      const tl = wrap(ctx, Object.entries(g.topics).map(([t, [a, b]]) => `${t} ${a}/${b}`).join('  ·  '), Math.min(900, W - 60));
+      tl.forEach((l, i) => ctx.fillText(l, cx, 154 + i * 22));
+      ctx.textAlign = 'left'; let y = 192 + (tl.length - 1) * 22;
       for (const m of g.mistakes.slice(-4)) {
         if (y > H - 90) break;
         ctx.fillStyle = '#ffcdd2'; ctx.font = 'bold 16px sans-serif'; ctx.fillText('✖ ' + m.title, cx - 330, y); y += 21;
