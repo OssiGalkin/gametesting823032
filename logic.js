@@ -66,19 +66,13 @@ function spawnJunction(state, c, first) {
   const prev = first ? null : P[g.procIdx % P.length];
   if (!first) g.procIdx++;
   const proc = P[g.procIdx % P.length];
-  const a = g.nextZ;
-  let z = a + R.mergeRamp + 150;
-  if (prev) {
-    const tail = prev.shapes.filter(s => s.type !== 'end' && s.type !== 'decision').slice(-1);
-    for (const s of tail) { items.push({ kind: 'deco', z, type: s.type, name: s.name }); z += R.decoGap; }
-    items.push({ kind: 'deco', z, type: 'return', name: 'Return' }); z += R.decoGap;
-  }
-  items.push({ kind: 'start', z, type: 'start', name: proc.name, done: false }); z += R.decoGap;
-  for (const s of proc.shapes.filter(s => s.type !== 'end' && s.type !== 'decision').slice(0, 2)) { items.push({ kind: 'deco', z, type: s.type, name: s.name }); z += R.decoGap; }
-  const b = z + R.mergeRamp - 150;
-  state.merges.push({ a, b });
-  items.push({ kind: 'deco', z: b - R.mergeRamp + 40, type: 'decision', name: 'Exclusive Decision' });
-  g.nextZ = b + R.gapAfterSplit;
+  // Process change on both parallel tracks: Return of the old Process, Start of the new one (no merged section)
+  let z = first ? 500 : g.nextZ - R.gateGap / 2 + 300;
+  if (prev) { for (const L of [-1, 1]) items.push({ kind: 'side', z, lane: L, type: 'return', name: 'Return' }); z += R.decoGap; }
+  for (const L of [-1, 1]) items.push({ kind: 'side', z, lane: L, type: 'start', name: proc.name });
+  items.push({ kind: 'pstart', z, name: proc.name, done: false });
+  if (first) g.nextZ = z + R.gapAfterSplit;
+
   const left = c.exam.total - g.spawned;
   g.gatesLeft = Math.min(left, R.gatesMin + Math.floor(Math.random() * (R.gatesMax - R.gatesMin + 1)));
   g.loopLeft = Math.random() < R.loopChance ? Math.min(g.gatesLeft, 2 + Math.floor(Math.random() * 2)) : 0;
@@ -86,11 +80,10 @@ function spawnJunction(state, c, first) {
 }
 
 function spawnFinish(state, c) {
-  const g = state.game, R = c.road, a = g.nextZ, z = a + R.mergeRamp + 150;
-  state.items.push({ kind: 'deco', z, type: 'return', name: 'Return' });
+  const g = state.game, R = c.road, z = g.nextZ - R.gateGap / 2 + 300;
+  for (const L of [-1, 1]) state.items.push({ kind: 'side', z, lane: L, type: 'return', name: 'Return' });
   state.items.push({ kind: 'arch', z: z + 700, name: 'FINISH' });
   state.items.push({ kind: 'finish', z: z + 700, done: false });
-  state.merges.push({ a, b: z + 100000 });
   g.finishSpawned = true; g.nextZ = 1e12;
 }
 
@@ -102,7 +95,7 @@ function spawnGate(state, c) {
   const mid = g.nextZ + spacing / 2, shapes = c.processes[g.procIdx % c.processes.length].shapes.filter(x => x.type !== 'end' && x.type !== 'decision');
   const take = () => shapes[(g.decoIdx = (g.decoIdx || 0) + 1) % shapes.length] || { type: 'task', name: 'Task' };
   g.spawned++; g.gatesLeft--;
-  if (g.spawned < c.exam.total) {
+  if (g.gatesLeft > 0) {  // the last gate of a Process leaves room for Return/Start
     if (Math.random() < 0.45) {
       const L = Math.random() < 0.5 ? -1 : 1, t = take();
       state.items.push({ kind: 'link', z: mid, from: L });
@@ -215,7 +208,7 @@ export function update(state, dt, config) {
   // gates resolve on contact (just in front of the kart); other items when passed
   for (const it of state.items) {
     if (it.done) continue;
-    if (it.kind === 'start' && it.z <= g.pz) { it.done = true; g.banner = it.name; g.bannerT = 3; }
+    if ((it.kind === 'start' || it.kind === 'pstart') && it.z <= g.pz) { it.done = true; g.banner = it.name; g.bannerT = 3; }
     if (it.kind === 'finish' && it.z <= g.pz) { it.done = true; endRun(state, c, true); return; }
     if (it.kind === 'gate' && it.z - c.road.hitDist <= g.pz) {
       it.done = true; g.answered++;
@@ -418,7 +411,7 @@ export function render(ctx, state, config) {
       ctx.fillRect(lx - 9 * s, top - 34 * s, rx - lx + 18 * s, 38 * s);
       ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.max(7, 24 * s)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(it.name, (lx + rx) / 2, top - 15 * s);
-    } else {
+    } else if (it.kind !== 'pstart' && it.kind !== 'finish') {
       drawShape(it.type, curve(c, it.z), it.z, pal.shape, it.type === 'start' ? it.name : it.type === 'return' ? '' : it.name);
     }
   }
