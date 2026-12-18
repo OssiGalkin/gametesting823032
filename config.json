@@ -40,22 +40,24 @@
   "gapStart": 2300,
   "gapMin": 1500,
   "gapShrink": 35,
-  "flowHalf": 9
+  "flowHalf": 5
  },
  "palette": {
-  "skyTop": "#c9d4ea",
-  "skyBottom": "#eef2f9",
-  "ground": "#fbfcfe",
+  "skyTop": "#2b2e33",
+  "skyBottom": "#3a3d42",
+  "ground": "#3f4247",
   "lane": "#eef3fb",
   "lane2": "#dce5f3",
   "edge": "#2f5bd3",
-  "shape": "#ffffff",
-  "stroke": "#2f5bd3",
+  "shape": "#4a5157",
+  "stroke": "#24272b",
   "good": "#2e9e4f",
   "bad": "#e53935",
-  "card": "rgba(10,20,50,.86)",
-  "accent": "#7aa2ff",
-  "flow": "#2f5bd3"
+  "card": "rgba(30,32,36,.9)",
+  "accent": "#f5b38f",
+  "flow": "#1e2023",
+  "task": "#f5b38f",
+  "text": "#f2f2f2"
  },
  "questions": [
   {
