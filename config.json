@@ -6,17 +6,16 @@
  "welcome": {
   "text": "Welcome.",
   "fontSize": 64,
-  "subtitle": "Frends Process Rally · press Enter to drive"
+  "subtitle": "Frends Process Rally · press Enter or click to drive"
  },
  "game": {
   "lives": 3,
-  "startSpeed": 480,
-  "maxSpeed": 1050,
-  "speedUp": 14,
-  "boost": 1.4,
-  "brake": 0.55,
-  "easyCount": 6,
-  "mediumCount": 16
+  "cruise": 1100,
+  "readBase": 3.2,
+  "readPerChar": 0.035,
+  "readMax": 9,
+  "holdOk": 1.0,
+  "holdBad": 3.6
  },
  "road": {
   "laneOffset": 120,
@@ -36,11 +35,9 @@
   "near": 100,
   "camH": 110,
   "horizon": 230,
-  "cardRange": 4300,
-  "gapStart": 2300,
-  "gapMin": 1500,
-  "gapShrink": 35,
-  "flowHalf": 5
+  "flowHalf": 5,
+  "hitDist": 240,
+  "gateGap": 2600
  },
  "palette": {
   "skyTop": "#2b2e33",
@@ -63,14 +60,23 @@
   {
    "d": 1,
    "shape": "note",
-   "title": "Another tool's 'connector' is in Frends a…",
+   "title": "What is another tool's 'connector' called in Frends?",
    "good": [
     "Task"
    ],
    "bad": [
     "Sequence Flow"
    ],
-   "why": "The glossary compares a Task to another platform's connector. The arrow is a Sequence Flow."
+   "why": "The glossary compares a Task to another platform's connector. The arrow is a Sequence Flow.",
+   "topic": "Basics",
+   "alts": [
+    [
+     "Trigger"
+    ],
+    [
+     "Agent"
+    ]
+   ]
   },
   {
    "d": 1,
@@ -82,7 +88,16 @@
    "bad": [
     "Task Link"
    ],
-   "why": "Shapes are joined by Sequence Flows."
+   "why": "Shapes are joined by Sequence Flows.",
+   "topic": "Basics",
+   "alts": [
+    [
+     "Message Flow"
+    ],
+    [
+     "Data Association"
+    ]
+   ]
   },
   {
    "d": 1,
@@ -94,7 +109,16 @@
    "bad": [
     "Process Template"
    ],
-   "why": "Each execution is a Process Instance. A Template is a reusable snapshot of a Process."
+   "why": "Each execution is a Process Instance. A Template is a reusable snapshot of a Process.",
+   "topic": "Basics",
+   "alts": [
+    [
+     "Process Version"
+    ],
+    [
+     "Agent Run"
+    ]
+   ]
   },
   {
    "d": 1,
@@ -106,12 +130,21 @@
    "bad": [
     "Exclusive Decision"
    ],
-   "why": "Multi-line C# goes into a Code Task. A Decision only takes a C# boolean."
+   "why": "Multi-line C# goes into a Code Task. A Decision only takes a C# boolean.",
+   "topic": "Shapes",
+   "alts": [
+    [
+     "Assign Variable"
+    ],
+    [
+     "Text Annotation"
+    ]
+   ]
   },
   {
    "d": 1,
    "shape": "code",
-   "title": "Assign Variable holds…",
+   "title": "What does an Assign Variable shape hold?",
    "good": [
     "one C# expression"
    ],
@@ -119,7 +152,17 @@
     "a whole C# class",
     "with using imports"
    ],
-   "why": "Assign Variable takes a single C# expression."
+   "why": "Assign Variable takes a single C# expression.",
+   "topic": "Shapes",
+   "alts": [
+    [
+     "a DMN decision table"
+    ],
+    [
+     "a list of Task",
+     "parameters"
+    ]
+   ]
   },
   {
    "d": 1,
@@ -129,9 +172,18 @@
     "Run Once"
    ],
    "bad": [
-    "Compile Twice"
+    "Dry Run"
    ],
-   "why": "The Process list action for a manual test run is Run Once."
+   "why": "The Process list action for a manual test run is Run Once.",
+   "topic": "Basics",
+   "alts": [
+    [
+     "Debug Step"
+    ],
+    [
+     "Simulate"
+    ]
+   ]
   },
   {
    "d": 1,
@@ -145,7 +197,16 @@
     "Runs Processes",
     "at the edge"
    ],
-   "why": "A Gateway Agent is an API gateway and runs no Processes."
+   "why": "A Gateway Agent is an API gateway and runs no Processes.",
+   "topic": "Basics",
+   "alts": [
+    [
+     "Runs only Subprocesses"
+    ],
+    [
+     "Hosts the Control Panel"
+    ]
+   ]
   },
   {
    "d": 1,
@@ -159,7 +220,18 @@
     "Agent > Tenant >",
     "Agent Group > Environment"
    ],
-   "why": "Tenant → Environment → Agent Group → Agent."
+   "why": "Tenant → Environment → Agent Group → Agent.",
+   "topic": "Basics",
+   "alts": [
+    [
+     "Environment > Tenant >",
+     "Agent > Agent Group"
+    ],
+    [
+     "Tenant > Agent Group >",
+     "Environment > Agent"
+    ]
+   ]
   },
   {
    "d": 1,
@@ -172,7 +244,16 @@
     "HTTP + Schedule",
     "Triggers"
    ],
-   "why": "A Subprocess has only a Manual Trigger and is called from Processes."
+   "why": "A Subprocess has only a Manual Trigger and is called from Processes.",
+   "topic": "Shapes",
+   "alts": [
+    [
+     "any Trigger type"
+    ],
+    [
+     "Schedule Trigger only"
+    ]
+   ]
   },
   {
    "d": 1,
@@ -184,7 +265,16 @@
    "bad": [
     "Frends Portal"
    ],
-   "why": "Control Panel is the main UI. Frends Portal is for tenant and plan management."
+   "why": "Control Panel is the main UI. Frends Portal is for tenant and plan management.",
+   "topic": "Basics",
+   "alts": [
+    [
+     "Process Portal"
+    ],
+    [
+     "Agent Console"
+    ]
+   ]
   },
   {
    "d": 1,
@@ -196,7 +286,16 @@
    "bad": [
     "File Trigger"
    ],
-   "why": "Time-based starts use a Schedule Trigger."
+   "why": "Time-based starts use a Schedule Trigger.",
+   "topic": "Triggers",
+   "alts": [
+    [
+     "HTTP Trigger"
+    ],
+    [
+     "AMQP Trigger"
+    ]
+   ]
   },
   {
    "d": 1,
@@ -208,7 +307,16 @@
    "bad": [
     "Manual Trigger"
    ],
-   "why": "HTTP and API Triggers receive requests. The Manual Trigger has no endpoint."
+   "why": "HTTP and API Triggers receive requests. The Manual Trigger has no endpoint.",
+   "topic": "Triggers",
+   "alts": [
+    [
+     "File Trigger"
+    ],
+    [
+     "Schedule Trigger"
+    ]
+   ]
   },
   {
    "d": 1,
@@ -220,7 +328,16 @@
    "bad": [
     "a SQL query"
    ],
-   "why": "An Exclusive Decision branches on a C# boolean expression."
+   "why": "An Exclusive Decision branches on a C# boolean expression.",
+   "topic": "Shapes",
+   "alts": [
+    [
+     "a Handlebars template"
+    ],
+    [
+     "a JSON schema"
+    ]
+   ]
   },
   {
    "d": 1,
@@ -232,7 +349,16 @@
    "bad": [
     "Throw"
    ],
-   "why": "Foreach iterates a collection. Throw raises an error."
+   "why": "Foreach iterates a collection. Throw raises an error.",
+   "topic": "Shapes",
+   "alts": [
+    [
+     "Exclusive Decision"
+    ],
+    [
+     "Intermediate Return"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -245,7 +371,16 @@
     "https://prod-crm.local/orders",
     "(hardcoded)"
    ],
-   "why": "Environment-specific values belong in #env. No hardcoded URLs."
+   "why": "Environment-specific values belong in #env. No hardcoded URLs.",
+   "topic": "Config & secrets",
+   "alts": [
+    [
+     "http://localhost:8080/orders"
+    ],
+    [
+     "{{#trigger.name}}/orders"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -259,7 +394,18 @@
     "\"P@ssw0rd\"",
     "typed in a Code Task"
    ],
-   "why": "Credentials go in Environment Variables of type Secret."
+   "why": "Credentials go in Environment Variables of type Secret.",
+   "topic": "Config & secrets",
+   "alts": [
+    [
+     "plain text in a Process",
+     "Variable, logged"
+    ],
+    [
+     "hardcoded in the",
+     "HTTP Request URL"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -271,7 +417,16 @@
    "bad": [
     "api/{{#var.path}}"
    ],
-   "why": "Trigger parameters are plain text: no Handlebars or C# is evaluated."
+   "why": "Trigger parameters are plain text: no Handlebars or C# is evaluated.",
+   "topic": "Triggers",
+   "alts": [
+    [
+     "api/{{#env.Api.Path}}"
+    ],
+    [
+     "api/#var.path"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -283,7 +438,16 @@
    "bad": [
     "#var.InboxPath"
    ],
-   "why": "Bare #env references are substituted in Trigger fields. #var is initialised after the Triggers."
+   "why": "Bare #env references are substituted in Trigger fields. #var is initialised after the Triggers.",
+   "topic": "Triggers",
+   "alts": [
+    [
+     "{{#env.Files.Inbox}}"
+    ],
+    [
+     "#result[Read config].Path"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -297,7 +461,18 @@
     "using MyCompany.Lib;",
     "+ NuGet reference"
    ],
-   "why": "A Code Task allows no using imports and no NuGets. A library means a Custom Task."
+   "why": "A Code Task allows no using imports and no NuGets. A library means a Custom Task.",
+   "topic": "Expressions",
+   "alts": [
+    [
+     "install packages with",
+     "dotnet add package"
+    ],
+    [
+     "using System.Text.Json;",
+     "at the top"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -310,7 +485,18 @@
     "Paste it into",
     "a Code Task"
    ],
-   "why": "Libraries need a Custom Task: C# compiled outside Frends and imported as NuGet."
+   "why": "Libraries need a Custom Task: C# compiled outside Frends and imported as NuGet.",
+   "topic": "Expressions",
+   "alts": [
+    [
+     "copy the DLL into the",
+     "Agent folder by hand"
+    ],
+    [
+     "reference it from",
+     "a Handlebars field"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -322,7 +508,16 @@
    "bad": [
     "Max retries: 50"
    ],
-   "why": "Task retry allows at most 10 retries."
+   "why": "Task retry allows at most 10 retries.",
+   "topic": "Errors & retry",
+   "alts": [
+    [
+     "Max retries: 100"
+    ],
+    [
+     "Max retries: unlimited"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -336,7 +531,16 @@
     "fixed 5 s",
     "between retries"
    ],
-   "why": "The backoff is 500 ms × 2^retry, from 1 s to 512 s."
+   "why": "The backoff is 500 ms × 2^retry, from 1 s to 512 s.",
+   "topic": "Errors & retry",
+   "alts": [
+    [
+     "random 0–60 s"
+    ],
+    [
+     "fixed 1 s"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -350,7 +554,18 @@
     "Always retried",
     "automatically"
    ],
-   "why": "Retry runs only when the Task throws. A 4xx/5xx is a success unless that option is on."
+   "why": "Retry runs only when the Task throws. A 4xx/5xx is a success unless that option is on.",
+   "topic": "Errors & retry",
+   "alts": [
+    [
+     "retried 3 times, then",
+     "the Process stops"
+    ],
+    [
+     "the Process ends",
+     "as failed"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -364,19 +579,38 @@
     "Any number",
     "of shapes in a row"
    ],
-   "why": "Catch allows one shape after it. Wrap more in a Scope."
+   "why": "Catch allows one shape after it. Wrap more in a Scope.",
+   "topic": "Errors & retry",
+   "alts": [
+    [
+     "none: the error path",
+     "cannot continue"
+    ],
+    [
+     "only a Throw"
+    ]
+   ]
   },
   {
    "d": 2,
    "shape": "end",
-   "title": "A failure path should end in…",
+   "title": "How should a failure path end?",
    "good": [
     "Throw"
    ],
    "bad": [
     "Return"
    ],
-   "why": "End failure paths in Throw so the instance shows as failed."
+   "why": "End failure paths in Throw so the instance shows as failed.",
+   "topic": "Errors & retry",
+   "alts": [
+    [
+     "Intermediate Return"
+    ],
+    [
+     "nothing, just stop"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -388,7 +622,16 @@
    "bad": [
     "only the last iteration"
    ],
-   "why": "Foreach collects an array. While keeps the last."
+   "why": "Foreach collects an array. While keeps the last.",
+   "topic": "Expressions",
+   "alts": [
+    [
+     "null"
+    ],
+    [
+     "the first iteration"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -400,7 +643,16 @@
    "bad": [
     "array of every iteration"
    ],
-   "why": "While keeps the last result. Foreach collects an array."
+   "why": "While keeps the last result. Foreach collects an array.",
+   "topic": "Expressions",
+   "alts": [
+    [
+     "null"
+    ],
+    [
+     "the first iteration"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -413,7 +665,17 @@
     "log #result[HTTP Request]",
     ".Body"
    ],
-   "why": "A failed shape has no result. Use #var.error on the error path."
+   "why": "A failed shape has no result. Use #var.error on the error path.",
+   "topic": "Errors & retry",
+   "alts": [
+    [
+     "log #result.Body"
+    ],
+    [
+     "re-read #result[HTTP Request]",
+     ".StatusCode"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -427,7 +689,17 @@
     "read #result[X]",
     "after the branches merge"
    ],
-   "why": "#result[X] is unusable if X ran in a conditional branch or another scope."
+   "why": "#result[X] is unusable if X ran in a conditional branch or another scope.",
+   "topic": "Expressions",
+   "alts": [
+    [
+     "read #result after the",
+     "Decision that chose it"
+    ],
+    [
+     "fetch it from #trigger"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -439,7 +711,16 @@
    "bad": [
     "#var.age >= 18"
    ],
-   "why": "Inside a DMN table there is no #: var.age, env.CRM.BaseUrl."
+   "why": "Inside a DMN table there is no #: var.age, env.CRM.BaseUrl.",
+   "topic": "Expressions",
+   "alts": [
+    [
+     "{{#var.age}} >= 18"
+    ],
+    [
+     "$var.age >= 18"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -453,7 +734,17 @@
     "includes 18",
     "and 65"
    ],
-   "why": "Square bracket includes, round bracket excludes."
+   "why": "Square bracket includes, round bracket excludes.",
+   "topic": "Expressions",
+   "alts": [
+    [
+     "excludes 18,",
+     "includes 65"
+    ],
+    [
+     "excludes both"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -467,7 +758,16 @@
     "#var.Obj.F always works,",
     "even with special chars"
    ],
-   "why": "#var.Obj[\"F\"] always works. Dot access only for JObject/JToken/dynamic without special characters."
+   "why": "#var.Obj[\"F\"] always works. Dot access only for JObject/JToken/dynamic without special characters.",
+   "topic": "Expressions",
+   "alts": [
+    [
+     "#var.Obj->F"
+    ],
+    [
+     "#var.Obj(F)"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -481,7 +781,18 @@
     "#result[HTTP Request]",
     ".StatusCode = 200"
    ],
-   "why": "= is assignment in C#. A Decision needs a boolean (==)."
+   "why": "= is assignment in C#. A Decision needs a boolean (==).",
+   "topic": "Expressions",
+   "alts": [
+    [
+     "#result[HTTP Request]",
+     ".StatusCode is 200"
+    ],
+    [
+     "#result[HTTP Request]",
+     ".StatusCode === 200"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -495,7 +806,18 @@
     "not allowed:",
     "one Trigger per Process"
    ],
-   "why": "A Process can have many Triggers, all wired to the same first shape."
+   "why": "A Process can have many Triggers, all wired to the same first shape.",
+   "topic": "Triggers",
+   "alts": [
+    [
+     "each Trigger needs",
+     "its own first shape"
+    ],
+    [
+     "only if both are the",
+     "same Trigger type"
+    ]
+   ]
   },
   {
    "d": 2,
@@ -509,7 +831,18 @@
     "evaluated once",
     "at import"
    ],
-   "why": "Handlebars are compiled when you save and evaluated at runtime."
+   "why": "Handlebars are compiled when you save and evaluated at runtime.",
+   "topic": "Expressions",
+   "alts": [
+    [
+     "evaluated in the browser",
+     "when you open the Process"
+    ],
+    [
+     "only inside Trigger",
+     "parameters"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -521,7 +854,16 @@
    "bad": [
     "≤ 10 MB binary"
    ],
-   "why": "A Shared State value is at most 100,000 characters of JSON (on-prem configurable)."
+   "why": "A Shared State value is at most 100,000 characters of JSON (on-prem configurable).",
+   "topic": "Shared State",
+   "alts": [
+    [
+     "≤ 1,000 chars"
+    ],
+    [
+     "unlimited size"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -534,7 +876,16 @@
    "bad": [
     "ListKeys(\"order-*\")"
    ],
-   "why": "Shared State has no list or pattern match of keys."
+   "why": "Shared State has no list or pattern match of keys.",
+   "topic": "Shared State",
+   "alts": [
+    [
+     "GetAllKeys()"
+    ],
+    [
+     "SELECT key FROM state"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -546,7 +897,16 @@
    "bad": [
     "1 second … 1 year"
    ],
-   "why": "Shared State TTL is between 1 minute and 30 days."
+   "why": "Shared State TTL is between 1 minute and 30 days.",
+   "topic": "Shared State",
+   "alts": [
+    [
+     "no TTL, kept forever"
+    ],
+    [
+     "10 seconds … 1 day"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -560,7 +920,17 @@
     "local SQLite",
     "on each Agent"
    ],
-   "why": "Sharing across HA Agents needs a shared database; SQL Server is recommended over SQLite."
+   "why": "Sharing across HA Agents needs a shared database; SQL Server is recommended over SQLite.",
+   "topic": "Shared State",
+   "alts": [
+    [
+     "in memory on",
+     "each Agent"
+    ],
+    [
+     "in the Agent log files"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -572,7 +942,16 @@
    "bad": [
     "per Environment"
    ],
-   "why": "The Service Bus limit is per Agent."
+   "why": "The Service Bus limit is per Agent.",
+   "topic": "Triggers",
+   "alts": [
+    [
+     "per Tenant"
+    ],
+    [
+     "per Process Instance"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -585,7 +964,18 @@
     "also blocks",
     "manual runs"
    ],
-   "why": "Manual runs and other Triggers ignore this Schedule Trigger setting."
+   "why": "Manual runs and other Triggers ignore this Schedule Trigger setting.",
+   "topic": "Triggers",
+   "alts": [
+    [
+     "applies to every",
+     "Trigger of the Process"
+    ],
+    [
+     "cancels the instance",
+     "already running"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -599,7 +989,18 @@
     "resumes the",
     "failed Process"
    ],
-   "why": "It runs after the Process has failed and cannot resume it."
+   "why": "It runs after the Process has failed and cannot resume it.",
+   "topic": "Errors & retry",
+   "alts": [
+    [
+     "retries the shape",
+     "that failed"
+    ],
+    [
+     "runs before the",
+     "Catch path"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -613,7 +1014,18 @@
     "the Process ignores",
     "caller cancellation"
    ],
-   "why": "Without that setting, a cancelled HTTP request or Trigger stops the Process."
+   "why": "Without that setting, a cancelled HTTP request or Trigger stops the Process.",
+   "topic": "Triggers",
+   "alts": [
+    [
+     "the Process restarts",
+     "from the beginning"
+    ],
+    [
+     "the Process pauses until",
+     "the caller returns"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -627,19 +1039,39 @@
     "missing #env values",
     "default to empty"
    ],
-   "why": "Every Environment Variable the Process uses must have a value in the target Environment."
+   "why": "Every Environment Variable the Process uses must have a value in the target Environment.",
+   "topic": "Config & secrets",
+   "alts": [
+    [
+     "#env values are copied",
+     "from the dev Environment"
+    ],
+    [
+     "#env values are asked",
+     "for on the first run"
+    ]
+   ]
   },
   {
    "d": 3,
    "shape": "note",
-   "title": "A Process Variable value is stored per…",
+   "title": "A Process Variable value is stored per what?",
    "good": [
     "Process + Agent Group"
    ],
    "bad": [
     "Tenant"
    ],
-   "why": "Process Variable values are stored per Process and Agent Group."
+   "why": "Process Variable values are stored per Process and Agent Group.",
+   "topic": "Config & secrets",
+   "alts": [
+    [
+     "Environment"
+    ],
+    [
+     "Process Instance"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -653,7 +1085,18 @@
     "error: the whole",
     "loop stops"
    ],
-   "why": "Inside the loop body it continues; around the loop it stops iteration."
+   "why": "Inside the loop body it continues; around the loop it stops iteration.",
+   "topic": "Errors & retry",
+   "alts": [
+    [
+     "error: the loop restarts",
+     "from the first item"
+    ],
+    [
+     "error: the Process",
+     "fails immediately"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -666,7 +1109,18 @@
     "use many Remote",
     "Subprocesses"
    ],
-   "why": "Best Practices: no Remote Subprocesses in high-volume solutions."
+   "why": "Best Practices: no Remote Subprocesses in high-volume solutions.",
+   "topic": "Ops & practice",
+   "alts": [
+    [
+     "one Remote Subprocess",
+     "per item"
+    ],
+    [
+     "Remote Subprocesses",
+     "for every Task"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -680,19 +1134,39 @@
     "log full payloads,",
     "secrets included"
    ],
-   "why": "Turn logging off on shapes that touch secrets or PII. Only errors in production."
+   "why": "Turn logging off on shapes that touch secrets or PII. Only errors in production.",
+   "topic": "Ops & practice",
+   "alts": [
+    [
+     "verbose logging",
+     "on every shape"
+    ],
+    [
+     "log secrets and",
+     "mask them later"
+    ]
+   ]
   },
   {
    "d": 3,
    "shape": "note",
-   "title": "Promoted Values are for…",
+   "title": "What are Promoted Values for?",
    "good": [
     "identifiers (order id)"
    ],
    "bad": [
     "whole payloads"
    ],
-   "why": "Promote identifiers, not payloads."
+   "why": "Promote identifiers, not payloads.",
+   "topic": "Ops & practice",
+   "alts": [
+    [
+     "passwords and keys"
+    ],
+    [
+     "full error stack traces"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -705,7 +1179,16 @@
     "supported",
     "indefinitely"
    ],
-   "why": "Legacy Agents are discontinued in Frends 6.4."
+   "why": "Legacy Agents are discontinued in Frends 6.4.",
+   "topic": "Ops & practice",
+   "alts": [
+    [
+     "required from 6.4"
+    ],
+    [
+     "the default in 6.4"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -719,7 +1202,18 @@
     "deploy the API alone,",
     "Processes later"
    ],
-   "why": "Deploy an API together with its linked Processes."
+   "why": "Deploy an API together with its linked Processes.",
+   "topic": "Ops & practice",
+   "alts": [
+    [
+     "deploy Processes only;",
+     "the API follows"
+    ],
+    [
+     "publish the API in",
+     "the Frends Portal"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -733,7 +1227,17 @@
     "tenant-specific",
     "#env references"
    ],
-   "why": "Public templates keep config in #var Process Variables so they import anywhere."
+   "why": "Public templates keep config in #var Process Variables so they import anywhere.",
+   "topic": "Config & secrets",
+   "alts": [
+    [
+     "hardcoded values",
+     "in Code Tasks"
+    ],
+    [
+     "Shared State entries"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -747,7 +1251,16 @@
     "File, AMQP,",
     "RabbitMQ"
    ],
-   "why": "Those three are Long-running shapes. File, AMQP and RabbitMQ are Triggers."
+   "why": "Those three are Long-running shapes. File, AMQP and RabbitMQ are Triggers.",
+   "topic": "Shapes",
+   "alts": [
+    [
+     "Foreach, While, Scope"
+    ],
+    [
+     "Catch, Throw, Return"
+    ]
+   ]
   },
   {
    "d": 3,
@@ -760,7 +1273,18 @@
    "bad": [
     "compile error"
    ],
-   "why": "Bracket access works but hides the usage from the Environment Variable view."
+   "why": "Bracket access works but hides the usage from the Environment Variable view.",
+   "topic": "Config & secrets",
+   "alts": [
+    [
+     "only works for",
+     "Secret variables"
+    ],
+    [
+     "converts the value",
+     "to a number"
+    ]
+   ]
   }
  ],
  "processes": [
@@ -2181,5 +2705,11 @@
     }
    ]
   }
- ]
+ ],
+ "exam": {
+  "total": 20,
+  "easy": 6,
+  "medium": 8,
+  "passPct": 70
+ }
 }
